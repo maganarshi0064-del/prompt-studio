@@ -1,0 +1,11 @@
+{
+  "name": "prompt-studio",
+  "version": "1.0.0",
+  "description": "灵感扩写工坊 - 面向视频、图像、营销推广与故事创作的离线提示词扩写工具",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

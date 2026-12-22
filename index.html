@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>灵感扩写工坊 · Prompt Studio</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">✦</div>
+        <div>
+          <h1>灵感扩写工坊 · Prompt Studio</h1>
+          <p>模块化本地引擎 + 三档完整度 + 按需 API 词库扩充</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="toggleLexiconBtn" type="button" class="btn btn-sm">
+          🧠 词库 & API <span id="customLexCount" class="badge">0</span>
+        </button>
+        <button id="toggleSavedBtn" type="button" class="btn btn-sm">
+          ★ 收藏夹 <span id="savedCount" class="badge">0</span>
+        </button>
+        <button id="themeToggleBtn" type="button" class="btn btn-sm">🌙 深色</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="domainTabs" role="tablist" aria-label="创作领域">
+      <button type="button" class="tab active" data-domain="video">🎬 视频生成</button>
+      <button type="button" class="tab" data-domain="image">🎨 图像创作</button>
+      <button type="button" class="tab" data-domain="marketing">📣 营销推广方案</button>
+      <button type="button" class="tab" data-domain="story">📖 故事创作</button>
+    </nav>
+
+    <main class="grid">
+      <!-- Left: Idea + 3 Levels + Parameters -->
+      <section class="stack">
+        <div class="card stack">
+          <div class="section-title">
+            <label for="ideaInput">1. 输入你的原始想法</label>
+            <button id="randomDiceBtn" type="button" class="btn btn-soft btn-sm">🎲 随机换组合</button>
+          </div>
+          <textarea id="ideaInput" rows="3" placeholder="例如：一只橘猫在捕老鼠"></textarea>
+
+          <div>
+            <div class="subtext" style="margin-bottom:6px;">点一下试试示例：</div>
+            <div id="exampleChips" class="chips"></div>
+          </div>
+
+          <hr class="divider" />
+
+          <div>
+            <div class="section-title" style="margin-bottom:8px;">
+              <h2>2. 选择提示词完整度等级</h2>
+            </div>
+            <div class="level-grid" id="levelGrid">
+              <button type="button" class="level-btn" data-level="basic">
+                <span class="lv-title">⚡ 基础版</span>
+                <span class="lv-desc">精简扩充 · 核心要点快速出片</span>
+              </button>
+              <button type="button" class="level-btn active" data-level="standard">
+                <span class="lv-title">✨ 完整版</span>
+                <span class="lv-desc">结构均衡 · 日常创作推荐档</span>
+              </button>
+              <button type="button" class="level-btn" data-level="detailed">
+                <span class="lv-title">🔥 深度详细版</span>
+                <span class="lv-desc">细节拉满 · 导演/专家级精修</span>
+              </button>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="section-title"><h2>3. 核心参数与目标平台</h2></div>
+          <div id="optionsGrid" class="options-grid"></div>
+
+          <div>
+            <div class="subtext" style="margin-bottom:6px;">4. 一键加料细节（含自定义词库标签 ✦）：</div>
+            <div id="boosterChips" class="chips"></div>
+          </div>
+
+          <button id="expandBtn" type="button" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px 16px;">
+            ✨ 立即扩写提示词
+          </button>
+        </div>
+
+        <div class="card">
+          <div style="font-size:13px; font-weight:700; margin-bottom:4px;">💡 离线词库 + 按需 API 说明</div>
+          <p id="domainTip" class="subtext" style="font-size:12.5px; line-height:1.6;"></p>
+        </div>
+      </section>
+
+      <!-- Right: Final Output + Editable Cards -->
+      <section class="stack">
+        <div class="card stack">
+          <div class="section-title">
+            <div class="row">
+              <h2>成品提示词</h2>
+              <span id="activeLevelBadge" class="badge">✨ 完整版</span>
+              <span id="matchedPackBadge" class="badge badge-success hidden">命中词库</span>
+              <span id="charCount" class="subtext" style="margin:0;">0 字</span>
+            </div>
+            <div class="row">
+              <div id="langSwitch" class="segmented">
+                <button type="button" data-lang="zh">中文</button>
+                <button type="button" data-lang="en">English</button>
+                <button type="button" data-lang="both" class="active">双语</button>
+              </div>
+              <button id="savePromptBtn" type="button" class="btn btn-soft btn-sm">★ 收藏</button>
+              <button id="copyPromptBtn" type="button" class="btn btn-primary btn-sm">📋 一键复制</button>
+            </div>
+          </div>
+
+          <textarea id="finalPromptOutput" rows="10"></textarea>
+
+          <div id="extraBox" class="extra-box hidden">
+            <div class="section-title">
+              <span id="extraLabel" style="font-size:12px; font-weight:700; color:var(--muted);">补充项</span>
+              <button id="copyExtraBtn" type="button" class="btn btn-sm">复制此项</button>
+            </div>
+            <p id="extraContent"></p>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div>
+            <h2 style="margin:0; font-size:14px; font-weight:700;">分项细节微调（改任意一项，上方自动同步）</h2>
+            <p id="detailCountHint" class="subtext"></p>
+          </div>
+          <div id="detailCards" class="details-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- API Lexicon Enricher Drawer -->
+    <section id="lexiconPanel" class="card drawer stack">
+      <div class="section-title">
+        <div>
+          <h2>🧠 词库管理 & API 按需扩充（当前领域：<span id="lexiconDomainName">🎬 视频生成</span>）</h2>
+          <p class="subtext">平时扩写 100% 离线零消耗；遇到新题材时，调用一次 API 自动生成专业词条并永久存入本地词库</p>
+        </div>
+        <div class="row">
+          <button id="exportLexiconBtn" type="button" class="btn btn-sm">导出词库 JSON</button>
+          <button id="closeLexiconBtn" type="button" class="btn btn-sm">关闭 ✕</button>
+        </div>
+      </div>
+
+      <div class="options-grid">
+        <div class="field">
+          <label for="apiKeyInput">Gemini API Key（仅保存在本地浏览器，用于扩充词库）</label>
+          <input id="apiKeyInput" type="password" placeholder="粘贴你的 AIza... Key（可留空，部署时也可走服务端环境变量）" />
+        </div>
+        <div class="field">
+          <label for="apiModelSelect">扩充词库所用模型</label>
+          <div class="row" style="flex-wrap:nowrap;">
+            <select id="apiModelSelect">
+              <option value="gemini-2.5-flash">gemini-2.5-flash（推荐 · 快且省）</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro（更细腻）</option>
+            </select>
+            <button id="saveApiCfgBtn" type="button" class="btn btn-soft" style="flex-shrink:0;">保存设置</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="enrichTopicInput">输入你想补进词库的新主题/行业/题材</label>
+        <div class="row" style="flex-wrap:nowrap;">
+          <input id="enrichTopicInput" type="text" placeholder="例如：敦煌大漠汉服摄影 / 宠物智能喂食器推广 / 民国悬疑探案" />
+          <button id="runEnrichBtn" type="button" class="btn btn-primary" style="flex-shrink:0;">🧠 用 API 生成新词条</button>
+        </div>
+      </div>
+
+      <div id="enrichPreview" class="preview-box hidden">
+        <div id="enrichPreviewText"></div>
+        <div class="row" style="margin-top:10px;">
+          <button id="commitEnrichBtn" type="button" class="btn btn-primary btn-sm">✅ 确认写入本地词库</button>
+          <span class="subtext" style="margin:0;">写入后立即生效，以后离线也能反复复用</span>
+        </div>
+      </div>
+
+      <div id="customLexList"></div>
+    </section>
+
+    <!-- Saved Favorites Panel -->
+    <section id="savedPanel" class="card drawer">
+      <div class="section-title">
+        <h2>★ 我的提示词收藏夹（保存在当前浏览器）</h2>
+        <button id="closeSavedBtn" type="button" class="btn btn-sm">关闭 ✕</button>
+      </div>
+      <div id="savedList"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./data/lexicon.js"></script>
+  <script src="./js/engine.js"></script>
+  <script src="./js/api-enricher.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
