@@ -499,4 +499,11 @@
   renderSaved();
   renderLexiconManager();
   runExpansion();
+
+  // Load shared lexicon enriched by GitHub Actions
+  window.PromptEngine.loadSharedCloudLexicon().then(() => {
+    renderBoosters();
+    renderLexiconManager();
+    runExpansion();
+  });
 })();

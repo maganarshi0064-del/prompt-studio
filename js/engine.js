@@ -1,6 +1,29 @@
 // 提示词结构化扩写引擎：负责词库合并、语义匹配与三档（基础/完整/深度）动态编译
 window.PromptEngine = (function () {
   const CUSTOM_LEXICON_KEY = 'prompt_studio_custom_lexicon_v1';
+  let sharedCloudLexicon = {
+    video: { scenePacks: [], boosters: [] },
+    image: { scenePacks: [], boosters: [] },
+    marketing: { scenePacks: [], boosters: [] },
+    story: { scenePacks: [], boosters: [] }
+  };
+
+  async function loadSharedCloudLexicon() {
+    try {
+      const resp = await fetch(`./data/custom-lexicon.json?t=${Date.now()}`, { cache: 'no-cache' });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && typeof data === 'object') {
+          sharedCloudLexicon = data;
+        }
+      }
+    } catch (_) {}
+    return sharedCloudLexicon;
+  }
+
+  function getSharedCloudLexicon() {
+    return sharedCloudLexicon;
+  }
 
   function loadCustomLexicon() {
     try {
@@ -16,11 +39,12 @@ window.PromptEngine = (function () {
 
   function getMergedDomain(domainKey) {
     const base = window.PROMPT_LEXICON.domains[domainKey];
+    const shared = sharedCloudLexicon[domainKey] || { scenePacks: [], boosters: [] };
     const custom = loadCustomLexicon()[domainKey] || { scenePacks: [], boosters: [] };
     return {
       ...base,
-      boosters: [...base.boosters, ...(custom.boosters || [])],
-      scenePacks: [...(custom.scenePacks || []), ...base.scenePacks]
+      boosters: [...base.boosters, ...(shared.boosters || []), ...(custom.boosters || [])],
+      scenePacks: [...(custom.scenePacks || []), ...(shared.scenePacks || []), ...base.scenePacks]
     };
   }
 
@@ -360,6 +384,8 @@ window.PromptEngine = (function () {
   }
 
   return {
+    loadSharedCloudLexicon,
+    getSharedCloudLexicon,
     loadCustomLexicon,
     saveCustomLexicon,
     getMergedDomain,
