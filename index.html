@@ -13,13 +13,10 @@
         <div class="brand-icon">✦</div>
         <div>
           <h1>灵感扩写工坊 · Prompt Studio</h1>
-          <p>模块化本地引擎 + 三档完整度 + 按需 API 词库扩充</p>
+          <p id="headerSubtitle">专注视频、图像、营销推广与故事创作 · 三档完整度 · 词库每周自动更新</p>
         </div>
       </div>
       <div class="header-actions">
-        <button id="toggleLexiconBtn" type="button" class="btn btn-sm">
-          🧠 词库 & API <span id="customLexCount" class="badge">0</span>
-        </button>
         <button id="toggleSavedBtn" type="button" class="btn btn-sm">
           ★ 收藏夹 <span id="savedCount" class="badge">0</span>
         </button>
@@ -77,7 +74,7 @@
           <div id="optionsGrid" class="options-grid"></div>
 
           <div>
-            <div class="subtext" style="margin-bottom:6px;">4. 一键加料细节（含自定义词库标签 ✦）：</div>
+            <div class="subtext" style="margin-bottom:6px;">4. 一键加料细节（可多选，实时融入）：</div>
             <div id="boosterChips" class="chips"></div>
           </div>
 
@@ -87,8 +84,9 @@
         </div>
 
         <div class="card">
-          <div style="font-size:13px; font-weight:700; margin-bottom:4px;">💡 离线词库 + 按需 API 说明</div>
+          <div style="font-size:13px; font-weight:700; margin-bottom:4px;">💡 当前领域扩写秘诀</div>
           <p id="domainTip" class="subtext" style="font-size:12.5px; line-height:1.6;"></p>
+          <p id="lexiconStatus" class="subtext" style="font-size:11.5px; margin-top:8px;"></p>
         </div>
       </section>
 
@@ -134,55 +132,6 @@
       </section>
     </main>
 
-    <!-- API Lexicon Enricher Drawer -->
-    <section id="lexiconPanel" class="card drawer stack">
-      <div class="section-title">
-        <div>
-          <h2>🧠 词库管理 & API 按需扩充（当前领域：<span id="lexiconDomainName">🎬 视频生成</span>）</h2>
-          <p class="subtext">平时扩写 100% 离线零消耗；遇到新题材时，调用一次 API 自动生成专业词条并永久存入本地词库</p>
-        </div>
-        <div class="row">
-          <button id="exportLexiconBtn" type="button" class="btn btn-sm">导出词库 JSON</button>
-          <button id="closeLexiconBtn" type="button" class="btn btn-sm">关闭 ✕</button>
-        </div>
-      </div>
-
-      <div class="options-grid">
-        <div class="field">
-          <label for="apiKeyInput">Gemini API Key（仅保存在本地浏览器，用于扩充词库）</label>
-          <input id="apiKeyInput" type="password" placeholder="粘贴你的 AIza... Key（可留空，部署时也可走服务端环境变量）" />
-        </div>
-        <div class="field">
-          <label for="apiModelSelect">扩充词库所用模型</label>
-          <div class="row" style="flex-wrap:nowrap;">
-            <select id="apiModelSelect">
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推荐 · 免费快且省）</option>
-              <option value="gemini-3.5-flash">gemini-3.5-flash（更细腻）</option>
-            </select>
-            <button id="saveApiCfgBtn" type="button" class="btn btn-soft" style="flex-shrink:0;">保存设置</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="enrichTopicInput">输入你想补进词库的新主题/行业/题材</label>
-        <div class="row" style="flex-wrap:nowrap;">
-          <input id="enrichTopicInput" type="text" placeholder="例如：敦煌大漠汉服摄影 / 宠物智能喂食器推广 / 民国悬疑探案" />
-          <button id="runEnrichBtn" type="button" class="btn btn-primary" style="flex-shrink:0;">🧠 用 API 生成新词条</button>
-        </div>
-      </div>
-
-      <div id="enrichPreview" class="preview-box hidden">
-        <div id="enrichPreviewText"></div>
-        <div class="row" style="margin-top:10px;">
-          <button id="commitEnrichBtn" type="button" class="btn btn-primary btn-sm">✅ 确认写入本地词库</button>
-          <span class="subtext" style="margin:0;">写入后立即生效，以后离线也能反复复用</span>
-        </div>
-      </div>
-
-      <div id="customLexList"></div>
-    </section>
-
     <!-- Saved Favorites Panel -->
     <section id="savedPanel" class="card drawer">
       <div class="section-title">
@@ -197,7 +146,6 @@
 
   <script src="./data/lexicon.js"></script>
   <script src="./js/engine.js"></script>
-  <script src="./js/api-enricher.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

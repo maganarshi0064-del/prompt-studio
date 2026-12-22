@@ -1,4 +1,4 @@
-// 主界面控制器：绑定交互、状态同步、收藏夹与 API 词库扩充面板
+// 主界面控制器：绑定交互、状态同步、收藏夹与自动加载云端共享词库
 (function () {
   const LEVELS = window.PROMPT_LEXICON.levels;
 
@@ -12,7 +12,6 @@
     sections: [],
     extra: null,
     matchedPack: null,
-    pendingEnrichResult: null,
     saved: []
   };
 
@@ -54,6 +53,14 @@
     }
   }
 
+  function updateLexiconStatus() {
+    const merged = window.PromptEngine.getMergedDomain(state.domain);
+    const shared = window.PromptEngine.getSharedCloudLexicon();
+    const updatedText = shared && shared.updatedAt ? ` · 最近自动扩充：${shared.updatedAt}` : ' · 后台每 7 天自动扩充';
+    document.getElementById('lexiconStatus').textContent =
+      `当前领域已收录 ${merged.scenePacks.length} 组场景词库、${merged.boosters.length} 个加料标签${updatedText}`;
+  }
+
   function composeFinalPrompt() {
     const domain = window.PromptEngine.getMergedDomain(state.domain);
     const lang = domain.supportsLang ? state.lang : 'zh';
@@ -73,7 +80,7 @@
     const matchBadge = document.getElementById('matchedPackBadge');
     if (state.matchedPack) {
       matchBadge.classList.remove('hidden');
-      matchBadge.textContent = `命中词库：${state.matchedPack.label}${state.matchedPack.isCustom ? '（自定义）' : ''}`;
+      matchBadge.textContent = `命中词库：${state.matchedPack.label}`;
     } else {
       matchBadge.classList.add('hidden');
     }
@@ -153,6 +160,7 @@
     renderLangButtons();
     document.getElementById('domainTip').textContent = d.tip;
     document.getElementById('ideaInput').placeholder = d.placeholder;
+    updateLexiconStatus();
   }
 
   function renderBoosters() {
@@ -165,7 +173,7 @@
       btn.type = 'button';
       const isOn = activeIds.includes(b.id);
       btn.className = 'chip' + (isOn ? ' active' : '');
-      btn.textContent = (isOn ? '✓ ' : '+ ') + b.zh + (b.isCustom ? ' ✦' : '');
+      btn.textContent = (isOn ? '✓ ' : '+ ') + b.zh;
       btn.addEventListener('click', () => {
         const cur = state.boosters[state.domain] || [];
         state.boosters[state.domain] = cur.includes(b.id) ? cur.filter(x => x !== b.id) : [...cur, b.id];
@@ -220,66 +228,6 @@
     state.matchedPack = res.matchedPack;
     renderDetailCards();
     composeFinalPrompt();
-  }
-
-  // Lexicon & API Enricher panel
-  function renderLexiconManager() {
-    const custom = window.PromptEngine.loadCustomLexicon()[state.domain] || { scenePacks: [], boosters: [] };
-    const domainInfo = window.PROMPT_LEXICON.domains[state.domain];
-    document.getElementById('lexiconDomainName').textContent = `${domainInfo.icon} ${domainInfo.name}`;
-    const totalCustom = Object.values(window.PromptEngine.loadCustomLexicon()).reduce((sum, d) => sum + (d.scenePacks?.length || 0), 0);
-    document.getElementById('customLexCount').textContent = totalCustom;
-
-    const list = document.getElementById('customLexList');
-    list.innerHTML = '';
-    if (!custom.scenePacks.length && !custom.boosters.length) {
-      list.innerHTML = '<p class="subtext">当前领域还没有自定义扩充词条。在上方输入一个主题并点击「用 API 生成词条」，即可永久扩充！</p>';
-      return;
-    }
-
-    custom.scenePacks.forEach(p => {
-      const item = document.createElement('div');
-      item.className = 'list-item';
-      item.innerHTML = `
-        <div class="section-title">
-          <div class="row">
-            <span class="badge badge-success">场景词条</span>
-            <strong style="font-size:13px;">${escapeHtml(p.label)}</strong>
-            <span class="subtext" style="margin:0;">关键词：${escapeHtml((p.keywords || []).join('、'))}</span>
-          </div>
-          <button type="button" class="btn btn-sm text-danger" data-del-pack="${p.id}">删除</button>
-        </div>
-        <p class="subtext" style="margin-top:6px;">${escapeHtml(p.subjectZh)}</p>
-      `;
-      item.querySelector('[data-del-pack]').addEventListener('click', () => {
-        window.PromptEngine.deleteCustomPack(state.domain, p.id);
-        renderLexiconManager();
-        runExpansion();
-        showToast('已删除自定义场景词条');
-      });
-      list.appendChild(item);
-    });
-
-    if (custom.boosters.length) {
-      const wrap = document.createElement('div');
-      wrap.className = 'list-item';
-      wrap.innerHTML = `<div class="subtext" style="margin-bottom:6px;">已沉淀的自定义加料标签（点击可移除）：</div><div class="chips" id="customBoosterWrap"></div>`;
-      const chips = wrap.querySelector('#customBoosterWrap');
-      custom.boosters.forEach(b => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'chip';
-        chip.textContent = `${b.zh} ✕`;
-        chip.addEventListener('click', () => {
-          window.PromptEngine.deleteCustomBooster(state.domain, b.id);
-          renderBoosters();
-          renderLexiconManager();
-          runExpansion();
-        });
-        chips.appendChild(chip);
-      });
-      list.appendChild(wrap);
-    }
   }
 
   function renderSaved() {
@@ -348,7 +296,6 @@
       renderExamples();
       renderOptions();
       renderBoosters();
-      renderLexiconManager();
       runExpansion();
     });
   });
@@ -401,89 +348,12 @@
     showToast('★ 已加入收藏夹');
   });
 
-  // Drawers
   document.getElementById('toggleSavedBtn').addEventListener('click', () => {
     const p = document.getElementById('savedPanel');
     p.classList.toggle('open');
     if (p.classList.contains('open')) p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
   document.getElementById('closeSavedBtn').addEventListener('click', () => document.getElementById('savedPanel').classList.remove('open'));
-
-  document.getElementById('toggleLexiconBtn').addEventListener('click', () => {
-    const p = document.getElementById('lexiconPanel');
-    p.classList.toggle('open');
-    if (p.classList.contains('open')) {
-      const cfg = window.ApiLexiconEnricher.loadConfig();
-      document.getElementById('apiKeyInput').value = cfg.apiKey || '';
-      document.getElementById('apiModelSelect').value = cfg.model || 'gemini-3.5-flash-lite';
-      document.getElementById('enrichTopicInput').value = document.getElementById('ideaInput').value.trim();
-      renderLexiconManager();
-      p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  });
-  document.getElementById('closeLexiconBtn').addEventListener('click', () => document.getElementById('lexiconPanel').classList.remove('open'));
-
-  document.getElementById('saveApiCfgBtn').addEventListener('click', () => {
-    const cfg = window.ApiLexiconEnricher.loadConfig();
-    cfg.apiKey = document.getElementById('apiKeyInput').value.trim();
-    cfg.model = document.getElementById('apiModelSelect').value;
-    window.ApiLexiconEnricher.saveConfig(cfg);
-    showToast('✅ API 设置已保存在本地浏览器');
-  });
-
-  document.getElementById('runEnrichBtn').addEventListener('click', async () => {
-    const btn = document.getElementById('runEnrichBtn');
-    const topic = document.getElementById('enrichTopicInput').value.trim();
-    const preview = document.getElementById('enrichPreview');
-    const cfg = window.ApiLexiconEnricher.loadConfig();
-    cfg.apiKey = document.getElementById('apiKeyInput').value.trim();
-    cfg.model = document.getElementById('apiModelSelect').value;
-    window.ApiLexiconEnricher.saveConfig(cfg);
-
-    btn.disabled = true;
-    btn.textContent = '⏳ 正在调用 API 生成词条…';
-    preview.classList.add('hidden');
-    try {
-      const result = await window.ApiLexiconEnricher.enrich({ domain: state.domain, topic });
-      state.pendingEnrichResult = result;
-      document.getElementById('enrichPreviewText').innerHTML = `
-        <strong>新增场景词条：${escapeHtml(result?.scenePack?.label || topic)}</strong><br/>
-        <span class="subtext">触发关键词：${escapeHtml((result?.scenePack?.keywords || []).join('、'))}</span><br/>
-        <div style="margin-top:6px;">${escapeHtml(result?.scenePack?.subjectZh || '')}</div>
-        <div style="margin-top:6px;"><strong>新增 ${result?.boosters?.length || 0} 个加料标签：</strong>${escapeHtml((result?.boosters || []).map(b => b.zh).join(' / '))}</div>
-      `;
-      preview.classList.remove('hidden');
-      showToast('✨ 已生成候选词条，确认后即可写入词库');
-    } catch (err) {
-      showToast(err.message || '扩充失败');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '🧠 用 API 生成新词条';
-    }
-  });
-
-  document.getElementById('commitEnrichBtn').addEventListener('click', () => {
-    if (!state.pendingEnrichResult) return;
-    window.PromptEngine.addCustomEntries(state.domain, state.pendingEnrichResult);
-    state.pendingEnrichResult = null;
-    document.getElementById('enrichPreview').classList.add('hidden');
-    renderBoosters();
-    renderLexiconManager();
-    runExpansion();
-    showToast('🎉 新词条已永久写入本地词库，以后离线也能直接用！');
-  });
-
-  document.getElementById('exportLexiconBtn').addEventListener('click', () => {
-    const data = window.PromptEngine.loadCustomLexicon();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'prompt-studio-custom-lexicon.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('已导出自定义词库 JSON');
-  });
 
   document.getElementById('finalPromptOutput').addEventListener('input', e => {
     document.getElementById('charCount').textContent = `${e.target.value.length} 字`;
@@ -497,13 +367,12 @@
   renderOptions();
   renderBoosters();
   renderSaved();
-  renderLexiconManager();
   runExpansion();
 
-  // Load shared lexicon enriched by GitHub Actions
+  // Automatically load shared cloud lexicon updated every 7 days by GitHub Actions
   window.PromptEngine.loadSharedCloudLexicon().then(() => {
     renderBoosters();
-    renderLexiconManager();
+    updateLexiconStatus();
     runExpansion();
   });
 })();

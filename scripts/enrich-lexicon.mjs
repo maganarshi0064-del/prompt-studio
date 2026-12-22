@@ -4,33 +4,36 @@ import path from 'path';
 const LEXICON_FILE = path.resolve(process.cwd(), 'data/custom-lexicon.json');
 const apiKey = (process.env.GEMINI_API_KEY || '').trim();
 const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
-const domain = (process.env.ENRICH_DOMAIN || 'video').trim();
+const requestedDomain = (process.env.ENRICH_DOMAIN || 'all').trim();
 const topicsRaw = (process.env.ENRICH_TOPICS || '').trim();
 
 const VALID_DOMAINS = ['video', 'image', 'marketing', 'story'];
-if (!VALID_DOMAINS.includes(domain)) {
-  console.error(`Invalid domain: ${domain}. Must be one of ${VALID_DOMAINS.join(', ')}`);
-  process.exit(1);
-}
+const DOMAIN_LABELS = {
+  video: '视频生成（电影/动画/写实/微距/创意短片）',
+  image: '图像创作（摄影/插画/3D/海报/商业静物/国风）',
+  marketing: '营销推广方案（小红书/抖音/公众号/电商/线下活动）',
+  story: '故事创作（悬疑/治愈/科幻/奇幻/都市/古风）'
+};
+
 if (!apiKey) {
   console.error('Missing GEMINI_API_KEY secret.');
   process.exit(1);
 }
 
-const topics = topicsRaw.split(/[,，、;\n]+/).map(s => s.trim()).filter(Boolean);
-if (!topics.length) {
-  console.error('No topics provided in ENRICH_TOPICS.');
-  process.exit(1);
-}
-
 function getEndpoint(mdl) {
-  const m = encodeURIComponent(mdl);
-  return `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;
+  return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent`;
 }
 
-function buildPrompt(dom, topic) {
+function buildPrompt(dom, topic, existingLabels) {
+  const existingNote = existingLabels.length
+    ? `以下主题已经存在，请务必避开重复：${existingLabels.join('、')}。`
+    : '';
+  const topicInstruction = topic
+    ? `请围绕指定主题「${topic}」生成词条。`
+    : `请自主构思 1 个当前热门、实用且高颜值的全新创作主题（贴合「${DOMAIN_LABELS[dom]}」领域，且不能与已有主题重复），并为其生成词条。`;
+
   return [
-    '你是一个专业的提示词词库构建专家。请为指定领域和主题生成可直接写入网站共享词库的结构化 JSON（不要输出 markdown 代码块，仅输出合法 JSON）：',
+    '你是一个专业的提示词词库构建专家。请生成可直接写入网站共享词库的结构化 JSON（不要输出 markdown 代码块，仅输出合法 JSON）：',
     '{',
     '  "scenePack": {',
     '    "id": "简短英文下划线ID",',
@@ -54,28 +57,28 @@ function buildPrompt(dom, topic) {
     '  ]',
     '}',
     '',
-    `领域：${dom}`,
-    `主题：${topic}`
-  ].join('\n');
+    `领域：${dom}（${DOMAIN_LABELS[dom]}）`,
+    topicInstruction,
+    existingNote
+  ].filter(Boolean).join('\n');
 }
 
-async function fetchTopicEntry(dom, topic) {
+async function fetchTopicEntry(dom, topic, existingLabels) {
   const candidates = [model, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-4-hydrogen']
     .filter((v, i, a) => v && a.indexOf(v) === i);
 
   let lastError;
   for (const mdl of candidates) {
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const endpoint = getEndpoint(mdl);
-      const res = await fetch(endpoint, {
+      const res = await fetch(getEndpoint(mdl), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': apiKey
         },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: buildPrompt(dom, topic) }] }],
-          generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
+          contents: [{ role: 'user', parts: [{ text: buildPrompt(dom, topic, existingLabels) }] }],
+          generationConfig: { temperature: 0.8, responseMimeType: 'application/json' }
         })
       });
       const data = await res.json();
@@ -99,44 +102,60 @@ async function fetchTopicEntry(dom, topic) {
 }
 
 const lexicon = JSON.parse(fs.readFileSync(LEXICON_FILE, 'utf8'));
-if (!lexicon[domain]) lexicon[domain] = { scenePacks: [], boosters: [] };
+for (const d of VALID_DOMAINS) {
+  if (!lexicon[d]) lexicon[d] = { scenePacks: [], boosters: [] };
+}
+
+const targetDomains = requestedDomain === 'all'
+  ? VALID_DOMAINS
+  : VALID_DOMAINS.includes(requestedDomain) ? [requestedDomain] : VALID_DOMAINS;
+
+const manualTopics = topicsRaw.split(/[,，、;\n]+/).map(s => s.trim()).filter(Boolean);
 
 let addedCount = 0;
-for (const topic of topics) {
-  console.log(`Enriching [${domain}] topic: ${topic} ...`);
-  const parsed = await fetchTopicEntry(domain, topic);
 
-  if (parsed?.scenePack?.label) {
-    const pack = {
-      ...parsed.scenePack,
-      id: parsed.scenePack.id || `gh_${Date.now()}_${addedCount}`,
-      isSharedCloud: true,
-      keywords: Array.isArray(parsed.scenePack.keywords) && parsed.scenePack.keywords.length
-        ? parsed.scenePack.keywords
-        : [topic]
-    };
-    lexicon[domain].scenePacks = [
-      pack,
-      ...lexicon[domain].scenePacks.filter(p => p.id !== pack.id && p.label !== pack.label)
-    ];
-    addedCount++;
-    console.log(`  + Added scenePack: ${pack.label}`);
-  }
+for (const dom of targetDomains) {
+  const existingLabels = (lexicon[dom].scenePacks || []).map(p => p.label).filter(Boolean);
+  const topicsForDomain = manualTopics.length ? manualTopics : [''];
 
-  if (Array.isArray(parsed?.boosters)) {
-    const existing = new Set(lexicon[domain].boosters.map(b => b.zh));
-    for (const [idx, b] of parsed.boosters.entries()) {
-      if (!b?.zh || existing.has(b.zh)) continue;
-      lexicon[domain].boosters.push({
-        id: b.id || `gb_${Date.now()}_${idx}`,
-        zh: b.zh,
-        en: b.en || b.zh,
-        isSharedCloud: true
-      });
-      existing.add(b.zh);
+  for (const topic of topicsForDomain) {
+    console.log(`Enriching [${dom}] ${topic ? `topic: ${topic}` : '(auto-discover new topic)'} ...`);
+    const parsed = await fetchTopicEntry(dom, topic, existingLabels);
+
+    if (parsed?.scenePack?.label) {
+      const pack = {
+        ...parsed.scenePack,
+        id: parsed.scenePack.id || `auto_${dom}_${Date.now()}_${addedCount}`,
+        isSharedCloud: true,
+        keywords: Array.isArray(parsed.scenePack.keywords) && parsed.scenePack.keywords.length
+          ? parsed.scenePack.keywords
+          : [parsed.scenePack.label]
+      };
+      lexicon[dom].scenePacks = [
+        pack,
+        ...lexicon[dom].scenePacks.filter(p => p.id !== pack.id && p.label !== pack.label)
+      ];
+      existingLabels.push(pack.label);
+      addedCount++;
+      console.log(`  + Added scenePack: ${pack.label}`);
+    }
+
+    if (Array.isArray(parsed?.boosters)) {
+      const existing = new Set((lexicon[dom].boosters || []).map(b => b.zh));
+      for (const [idx, b] of parsed.boosters.entries()) {
+        if (!b?.zh || existing.has(b.zh)) continue;
+        lexicon[dom].boosters.push({
+          id: b.id || `ab_${Date.now()}_${idx}`,
+          zh: b.zh,
+          en: b.en || b.zh,
+          isSharedCloud: true
+        });
+        existing.add(b.zh);
+      }
     }
   }
 }
 
+lexicon.updatedAt = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(LEXICON_FILE, JSON.stringify(lexicon, null, 2) + '\n', 'utf8');
 console.log(`Done. Added/updated ${addedCount} topic(s) in data/custom-lexicon.json`);
