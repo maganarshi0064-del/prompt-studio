@@ -9,7 +9,7 @@ window.ApiLexiconEnricher = (function () {
     } catch (_) {}
     return {
       apiKey: '',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       useServerProxy: true
     };
   }
@@ -71,7 +71,7 @@ window.ApiLexiconEnricher = (function () {
             domain,
             topic: cleanTopic,
             apiKey: cfg.apiKey,
-            model: cfg.model || 'gemini-2.5-flash'
+            model: cfg.model || 'gemini-3.5-flash-lite'
           })
         });
         if (resp.status !== 404) {
@@ -89,7 +89,7 @@ window.ApiLexiconEnricher = (function () {
       throw new Error('请先在上方填入你的 Gemini API Key（支持 AQ.... 与 AIza...），仅在点击「用 API 生成新词条」时才会消耗 1 次调用。');
     }
 
-    const model = cfg.model || 'gemini-2.5-flash';
+    const model = cfg.model || 'gemini-3.5-flash-lite';
     const endpoint = getDirectEndpoint(model);
     const resp = await fetch(endpoint, {
       method: 'POST',

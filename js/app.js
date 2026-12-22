@@ -415,7 +415,7 @@
     if (p.classList.contains('open')) {
       const cfg = window.ApiLexiconEnricher.loadConfig();
       document.getElementById('apiKeyInput').value = cfg.apiKey || '';
-      document.getElementById('apiModelSelect').value = cfg.model || 'gemini-2.5-flash';
+      document.getElementById('apiModelSelect').value = cfg.model || 'gemini-3.5-flash-lite';
       document.getElementById('enrichTopicInput').value = document.getElementById('ideaInput').value.trim();
       renderLexiconManager();
       p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

@@ -3,7 +3,7 @@ import path from 'path';
 
 const LEXICON_FILE = path.resolve(process.cwd(), 'data/custom-lexicon.json');
 const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 const domain = (process.env.ENRICH_DOMAIN || 'video').trim();
 const topicsRaw = (process.env.ENRICH_TOPICS || '').trim();
 

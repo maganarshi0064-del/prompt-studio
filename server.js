@@ -47,7 +47,7 @@ async function handleEnrichLexicon(req, res) {
   }
 
   const apiKey = (body.apiKey || process.env.GEMINI_API_KEY || '').trim();
-  const model = (body.model || process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const model = (body.model || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   const domain = String(body.domain || 'video');
   const topic = String(body.topic || '').trim();
 
