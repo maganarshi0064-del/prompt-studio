@@ -1,7 +1,48 @@
 {
   "video": {
-    "scenePacks": [],
-    "boosters": []
+    "scenePacks": [
+      {
+        "id": "dunhuang_desert_hanfu",
+        "label": "敦煌大漠绝美飞天汉服",
+        "keywords": [
+          "敦煌汉服",
+          "大漠落日",
+          "飞天飘带",
+          "电影感运镜"
+        ],
+        "subjectZh": "一名身着华丽敦煌壁画风格唐风汉服的轻盈女子，朱红与青绿交织的纱裙随风狂舞。她手持金琵琶于鸣沙山丘顶翩翩起舞，姿态婀娜如反弹琵琶的飞天天女，金饰项圈与臂钏在旋转中闪烁璀璨金光。",
+        "subjectEn": "A graceful Chinese woman in vibrant Dunhuang mural-style Hanfu with crimson and teal flowing silk robes, holding a golden pipa on the crest of a sand dune, dancing like a celestial Feitian apsara, golden jewelry shimmering.",
+        "envZh": "浩瀚无垠的金色大漠，夕阳西下将天际染成血红与紫金渐变。强烈的逆光勾勒出连绵沙丘的极致轮廓，热浪与微风卷起细微沙尘，营造出玄幻缥缈的丝路异域氛围。",
+        "envEn": "Vast golden desert sand dunes under a dramatic sunset gradient of deep crimson, orange, and purple. Strong backlight contours the sweeping dunes, gentle heat haze and blowing fine sand create an ethereal Silk Road atmosphere.",
+        "beatsZh": "镜头由远景的大漠孤烟缓缓推进至中景的舞姿旋转，随后以低角度环绕升轨捕捉飘带迎风狂舞的张力，最后定格于面部微特写，眼神深邃交织着历史厚重与神性美感。",
+        "beatsEn": "Slow push-in from an extreme long shot of the desert to a medium orbit shot around the dancing figure, low-angle tracking shot capturing floating ribbons, ending with a cinematic close-up of her enigmatic expression.",
+        "microZh": "轻盈超薄真丝飘带的高频物理抖动，轻纱透光呈半透明质感；金属配饰碰撞的微小晃动，风吹沙粒沿沙丘脊线流动的流体动态，以及皮质琵琶上的敦煌泥金壁画纹理细节。",
+        "microEn": "Ultra-fine silk fabric translucent under sunset light, high-frequency cloth physics dynamics in wind, golden embroidery textures, fine sand particles trickling down dune ridges, intricate Dunhuang pigment details on the pipa.",
+        "extraZh": "音效：大漠风呼啸声、西域琵琶与古筝合奏、金属饰品清脆撞击声。负面提示词：现代建筑、塑料布料质感、低画质、面部扭曲、肢体穿模。",
+        "extraEn": "Audio: Desert wind howling, traditional pipa and guzheng melodies, crisp metal jewelry clinking. Negative prompts: modern architecture, plastic texture, low quality, blurry, face distortion, clipping graphics.",
+        "isSharedCloud": true
+      }
+    ],
+    "boosters": [
+      {
+        "id": "desert_sunset_backlight",
+        "zh": "大漠落日金辉逆光",
+        "en": "golden hour desert backlight",
+        "isSharedCloud": true
+      },
+      {
+        "id": "feitian_silk_dynamics",
+        "zh": "飞天飘带灵动风劲",
+        "en": "ethereal flying silk dynamics",
+        "isSharedCloud": true
+      },
+      {
+        "id": "cinematic_orbit_shot",
+        "zh": "电影级慢动作环绕",
+        "en": "cinematic slow-motion orbit",
+        "isSharedCloud": true
+      }
+    ]
   },
   "image": {
     "scenePacks": [],
