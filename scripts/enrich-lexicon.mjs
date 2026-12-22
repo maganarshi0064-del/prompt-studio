@@ -60,25 +60,42 @@ function buildPrompt(dom, topic) {
 }
 
 async function fetchTopicEntry(dom, topic) {
-  const endpoint = getEndpoint(model);
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey
-    },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: buildPrompt(dom, topic) }] }],
-      generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
-    })
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data?.error?.message || `API HTTP ${res.status}`);
+  const candidates = [model, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-4-hydrogen']
+    .filter((v, i, a) => v && a.indexOf(v) === i);
+
+  let lastError;
+  for (const mdl of candidates) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const endpoint = getEndpoint(mdl);
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: buildPrompt(dom, topic) }] }],
+          generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        console.log(`  ✓ Used model: ${mdl}`);
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        return JSON.parse(cleaned);
+      }
+      const msg = data?.error?.message || `API HTTP ${res.status}`;
+      lastError = new Error(`[${mdl}] ${msg}`);
+      console.warn(`  ! Attempt ${attempt} on ${mdl} failed: ${msg}`);
+      if (res.status === 503 || res.status === 429 || /high demand/i.test(msg)) {
+        await new Promise(r => setTimeout(r, 2500));
+        continue;
+      }
+      break;
+    }
   }
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-  return JSON.parse(cleaned);
+  throw lastError;
 }
 
 const lexicon = JSON.parse(fs.readFileSync(LEXICON_FILE, 'utf8'));
