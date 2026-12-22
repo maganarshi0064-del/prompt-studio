@@ -49,13 +49,9 @@ window.ApiLexiconEnricher = (function () {
     ].join('\n');
   }
 
-  function getDirectEndpoint(apiKey, model) {
+  function getDirectEndpoint(model) {
     const encodedModel = encodeURIComponent(model);
-    const encodedKey = encodeURIComponent(apiKey);
-    if (apiKey.startsWith('AQ.')) {
-      return `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodedModel}:generateContent?key=${encodedKey}`;
-    }
-    return `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:generateContent?key=${encodedKey}`;
+    return `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:generateContent`;
   }
 
   async function enrich({ domain, topic }) {
@@ -90,14 +86,17 @@ window.ApiLexiconEnricher = (function () {
 
     // 2. Direct browser call (GitHub Pages / static hosting)
     if (!cfg.apiKey) {
-      throw new Error('请先在上方填入你的 Gemini API Key（支持 AIza... 与 AQ....），仅在点击「用 API 生成新词条」时才会消耗 1 次调用。');
+      throw new Error('请先在上方填入你的 Gemini API Key（支持 AQ.... 与 AIza...），仅在点击「用 API 生成新词条」时才会消耗 1 次调用。');
     }
 
     const model = cfg.model || 'gemini-2.5-flash';
-    const endpoint = getDirectEndpoint(cfg.apiKey, model);
+    const endpoint = getDirectEndpoint(model);
     const resp = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': cfg.apiKey
+      },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: buildPrompt(domain, cleanTopic) }] }],
         generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }

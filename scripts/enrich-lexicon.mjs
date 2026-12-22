@@ -23,13 +23,9 @@ if (!topics.length) {
   process.exit(1);
 }
 
-function getEndpoint(key, mdl) {
+function getEndpoint(mdl) {
   const m = encodeURIComponent(mdl);
-  const k = encodeURIComponent(key);
-  if (key.startsWith('AQ.')) {
-    return `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${k}`;
-  }
-  return `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${k}`;
+  return `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;
 }
 
 function buildPrompt(dom, topic) {
@@ -64,10 +60,13 @@ function buildPrompt(dom, topic) {
 }
 
 async function fetchTopicEntry(dom, topic) {
-  const endpoint = getEndpoint(apiKey, model);
+  const endpoint = getEndpoint(model);
   const res = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: buildPrompt(dom, topic) }] }],
       generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
