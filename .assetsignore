@@ -1,0 +1,8 @@
+.git
+.github
+scripts
+server.js
+package.json
+wrangler.jsonc
+README.md
+.nojekyll
