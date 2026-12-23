@@ -25,15 +25,23 @@ window.PromptEngine = (function () {
     return sharedCloudLexicon;
   }
 
+  let cachedCustomLexicon = null;
+
   function loadCustomLexicon() {
+    if (cachedCustomLexicon) return cachedCustomLexicon;
     try {
       const raw = localStorage.getItem(CUSTOM_LEXICON_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        cachedCustomLexicon = JSON.parse(raw);
+        return cachedCustomLexicon;
+      }
     } catch (_) {}
-    return { video: { scenePacks: [], boosters: [] }, image: { scenePacks: [], boosters: [] }, marketing: { scenePacks: [], boosters: [] }, story: { scenePacks: [], boosters: [] } };
+    cachedCustomLexicon = { video: { scenePacks: [], boosters: [] }, image: { scenePacks: [], boosters: [] }, marketing: { scenePacks: [], boosters: [] }, story: { scenePacks: [], boosters: [] } };
+    return cachedCustomLexicon;
   }
 
   function saveCustomLexicon(custom) {
+    cachedCustomLexicon = custom;
     try { localStorage.setItem(CUSTOM_LEXICON_KEY, JSON.stringify(custom)); } catch (_) {}
   }
 

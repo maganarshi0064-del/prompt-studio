@@ -8,19 +8,31 @@
 </head>
 <body>
   <div class="container">
-    <header>
-      <div class="brand">
-        <div class="brand-icon">✦</div>
-        <div>
-          <h1>灵感扩写工坊 · Prompt Studio</h1>
-          <p id="headerSubtitle">专注视频、图像、营销推广与故事创作 · 三档完整度 · 词库每周自动更新</p>
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="brand">
+          <div class="brand-icon">✦</div>
+          <div>
+            <div class="brand-kicker">✨ 免费无广 · 四大创作领域 · 三档完整度</div>
+            <h1>灵感扩写工坊 · Prompt Studio</h1>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div id="themeSwitch" class="theme-switch" role="group" aria-label="切换日间与夜间模式">
+            <button type="button" data-theme="light" class="theme-opt">☀️ 日间</button>
+            <button type="button" data-theme="dark" class="theme-opt">🌙 夜间</button>
+          </div>
+          <button id="toggleHistoryBtn" type="button" class="btn btn-sm">
+            🕘 历史 <span id="historyCount" class="badge">0</span>
+          </button>
+          <button id="toggleSavedBtn" type="button" class="btn btn-sm">
+            ★ 收藏夹 <span id="savedCount" class="badge">0</span>
+          </button>
         </div>
       </div>
-      <div class="header-actions">
-        <button id="toggleSavedBtn" type="button" class="btn btn-sm">
-          ★ 收藏夹 <span id="savedCount" class="badge">0</span>
-        </button>
-        <button id="themeToggleBtn" type="button" class="btn btn-sm">🌙 深色</button>
+      <div class="masthead-meta">
+        <span id="lexiconStatus" class="meta-pill">📚 正在同步云端场景词库…</span>
+        <span class="meta-tip">💡 输入一句话灵感，实时扩写成可直接喂给 AI 的专业提示词</span>
       </div>
     </header>
 
@@ -36,8 +48,11 @@
       <section class="stack">
         <div class="card stack">
           <div class="section-title">
-            <label for="ideaInput">1. 输入你的原始想法</label>
-            <button id="randomDiceBtn" type="button" class="btn btn-soft btn-sm">🎲 随机换组合</button>
+            <label for="ideaInput"><span class="step-num">1</span> 输入你的原始想法</label>
+            <div class="row">
+              <button id="clearIdeaBtn" type="button" class="btn btn-soft btn-sm">清空</button>
+              <button id="randomDiceBtn" type="button" class="btn btn-soft btn-sm">🎲 随机换组合</button>
+            </div>
           </div>
           <textarea id="ideaInput" rows="3" placeholder="例如：一只橘猫在捕老鼠"></textarea>
 
@@ -50,49 +65,48 @@
 
           <div>
             <div class="section-title" style="margin-bottom:8px;">
-              <h2>2. 选择提示词完整度等级</h2>
+              <h2><span class="step-num">2</span> 选择提示词完整度等级</h2>
             </div>
             <div class="level-grid" id="levelGrid">
               <button type="button" class="level-btn" data-level="basic">
                 <span class="lv-title">⚡ 基础版</span>
-                <span class="lv-desc">精简扩充 · 核心要点快速出片</span>
+                <span class="lv-desc">精简扩充 · 核心要点</span>
               </button>
               <button type="button" class="level-btn active" data-level="standard">
                 <span class="lv-title">✨ 完整版</span>
-                <span class="lv-desc">结构均衡 · 日常创作推荐档</span>
+                <span class="lv-desc">结构均衡 · 日常推荐</span>
               </button>
               <button type="button" class="level-btn" data-level="detailed">
                 <span class="lv-title">🔥 深度详细版</span>
-                <span class="lv-desc">细节拉满 · 导演/专家级精修</span>
+                <span class="lv-desc">细节拉满 · 专家精修</span>
               </button>
             </div>
           </div>
 
           <hr class="divider" />
 
-          <div class="section-title"><h2>3. 核心参数与目标平台</h2></div>
+          <div class="section-title"><h2><span class="step-num">3</span> 核心参数与目标平台</h2></div>
           <div id="optionsGrid" class="options-grid"></div>
 
           <div>
-            <div class="subtext" style="margin-bottom:6px;">4. 一键加料细节（可多选，实时融入）：</div>
+            <div class="subtext" style="margin-bottom:6px;"><span class="step-num">4</span> 一键加料细节（可多选，实时融入）：</div>
             <div id="boosterChips" class="chips"></div>
           </div>
 
-          <button id="expandBtn" type="button" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px 16px;">
-            ✨ 立即扩写提示词
+          <button id="expandBtn" type="button" class="btn btn-primary expand-cta">
+            ✨ 立即刷新扩写提示词
           </button>
         </div>
 
-        <div class="card">
-          <div style="font-size:13px; font-weight:700; margin-bottom:4px;">💡 当前领域扩写秘诀</div>
-          <p id="domainTip" class="subtext" style="font-size:12.5px; line-height:1.6;"></p>
-          <p id="lexiconStatus" class="subtext" style="font-size:11.5px; margin-top:8px;"></p>
+        <div class="card tip-card">
+          <div class="tip-title">💡 当前领域扩写秘诀</div>
+          <p id="domainTip" class="subtext tip-body"></p>
         </div>
       </section>
 
-      <!-- Right: Final Output + Editable Cards -->
-      <section class="stack">
-        <div class="card stack">
+      <!-- Right: Sticky Final Output + Editable Detail Cards -->
+      <section class="stack right-col">
+        <div class="card stack output-card">
           <div class="section-title">
             <div class="row">
               <h2>成品提示词</h2>
@@ -111,40 +125,60 @@
             </div>
           </div>
 
+          <div class="meter-row">
+            <div class="meter-track"><div id="completenessBar" class="meter-fill"></div></div>
+            <span id="completenessText" class="subtext">结构完整度</span>
+          </div>
+
           <textarea id="finalPromptOutput" rows="10"></textarea>
 
           <div id="extraBox" class="extra-box hidden">
             <div class="section-title">
-              <span id="extraLabel" style="font-size:12px; font-weight:700; color:var(--muted);">补充项</span>
-              <button id="copyExtraBtn" type="button" class="btn btn-sm">复制此项</button>
+              <span id="extraLabel" class="extra-label">补充项</span>
+              <button id="copyExtraBtn" type="button" class="btn btn-sm">📋 复制此项</button>
             </div>
             <p id="extraContent"></p>
           </div>
         </div>
 
         <div class="card stack">
-          <div>
-            <h2 style="margin:0; font-size:14px; font-weight:700;">分项细节微调（改任意一项，上方自动同步）</h2>
-            <p id="detailCountHint" class="subtext"></p>
+          <div class="section-title">
+            <div>
+              <h2>分项细节微调（改任意一项，上方自动同步）</h2>
+              <p id="detailCountHint" class="subtext"></p>
+            </div>
+            <button id="toggleDetailsBtn" type="button" class="btn btn-soft btn-sm">收起 ▴</button>
           </div>
           <div id="detailCards" class="details-grid"></div>
         </div>
       </section>
     </main>
 
-    <!-- Saved Favorites Panel -->
-    <section id="savedPanel" class="card drawer">
+    <!-- Favorites & Recent History Drawer -->
+    <section id="libraryDrawer" class="card drawer" aria-label="收藏与历史记录">
       <div class="section-title">
-        <h2>★ 我的提示词收藏夹（保存在当前浏览器）</h2>
-        <button id="closeSavedBtn" type="button" class="btn btn-sm">关闭 ✕</button>
+        <div class="segmented" id="libraryTabs">
+          <button type="button" data-lib="saved" class="active">★ 我的收藏</button>
+          <button type="button" data-lib="history">🕘 最近记录</button>
+        </div>
+        <div class="row">
+          <button id="clearHistoryBtn" type="button" class="btn btn-sm text-danger hidden">清空历史</button>
+          <button id="closeLibraryBtn" type="button" class="btn btn-sm">关闭 ✕</button>
+        </div>
       </div>
-      <div id="savedList"></div>
+      <div id="libraryList"></div>
     </section>
+
+    <footer class="site-footer">
+      纯静态极速运行 · 收藏与历史保存在本地浏览器 · 云端场景词库每 7 天后台自动扩充
+    </footer>
   </div>
 
+  <button id="backTopBtn" type="button" class="back-top" title="回到顶部" aria-label="回到顶部">↑</button>
   <div id="toast" class="toast"></div>
 
   <script src="./data/lexicon.js"></script>
+  <script src="./js/store.js"></script>
   <script src="./js/engine.js"></script>
   <script src="./js/app.js"></script>
 </body>
