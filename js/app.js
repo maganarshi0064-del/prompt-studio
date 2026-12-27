@@ -1,18 +1,21 @@
 // 主界面控制器：事件委托、DocumentFragment 渲染、防抖实时扩写、收藏与历史载入、云端词库同步
 (function () {
   const LEVELS = window.PROMPT_LEXICON.levels;
-  const LEVEL_PCT = { basic: 42, standard: 74, detailed: 100 };
 
   const state = {
     domain: 'video',
     level: 'standard',
     lang: 'both',
     idea: '一只橘猫在捕老鼠',
+    constraints: '',
     selected: {},
     boosters: { video: ['dust', 'physics'], image: ['rim'], marketing: ['ab_titles'], story: ['sensory', 'prop'] },
     sections: [],
+    lockedKeys: {},
     extra: null,
     matchedPack: null,
+    conflicts: [],
+    quality: null,
     saved: window.PromptStore.loadSaved(),
     history: window.PromptStore.loadHistory(),
     activeLibTab: 'saved',
@@ -76,9 +79,34 @@
     document.getElementById('activeLevelBadge').textContent = LEVELS[state.level].label;
     document.getElementById('detailCountHint').textContent = `当前「${LEVELS[state.level].label}」包含 ${state.sections.length} 组结构化细节`;
 
-    const pct = LEVEL_PCT[state.level] || 74;
-    document.getElementById('completenessBar').style.width = `${pct}%`;
-    document.getElementById('completenessText').textContent = `结构完整度 ${pct}%（${state.sections.length} 维度）`;
+    const q = state.quality || { score: 0, dimensions: [], tips: [] };
+    document.getElementById('completenessBar').style.width = `${q.score}%`;
+    document.getElementById('completenessText').textContent = `质量评分 ${q.score}/100（${state.sections.length} 模块）`;
+
+    const qb = document.getElementById('qualityBreakdown');
+    if (qb) {
+      const pillsHtml = (q.dimensions || [])
+        .map(dim => `<span class="q-pill">${escapeHtml(dim.label)}<strong>${dim.value}/${dim.max}</strong></span>`)
+        .join('');
+      const tipHtml = (q.tips && q.tips[0]) ? `<div class="q-tip">💡 ${escapeHtml(q.tips[0])}</div>` : '';
+      qb.innerHTML = pillsHtml + tipHtml;
+    }
+
+    const cb = document.getElementById('conflictBox');
+    if (cb) {
+      if (state.conflicts && state.conflicts.length) {
+        cb.classList.remove('hidden');
+        cb.innerHTML = state.conflicts.map(c => `
+          <div class="conflict-item">
+            <strong>${c.level === 'warn' ? '⚠️ 参数冲突提醒：' : 'ℹ️ 搭配建议：'}${escapeHtml(c.message)}</strong>
+            ${c.suggestion ? `<span class="conflict-sug">${escapeHtml(c.suggestion)}</span>` : ''}
+          </div>
+        `).join('');
+      } else {
+        cb.classList.add('hidden');
+        cb.innerHTML = '';
+      }
+    }
 
     const matchBadge = document.getElementById('matchedPackBadge');
     if (state.matchedPack) {
@@ -194,17 +222,28 @@
     const d = window.PromptEngine.getMergedDomain(state.domain);
     const field = (d.supportsLang && state.lang === 'en') ? 'en' : 'zh';
     state.sections.forEach((sec, idx) => {
+      const locked = Boolean(state.lockedKeys[sec.key]);
       const box = document.createElement('div');
-      box.className = 'detail-box';
+      box.className = 'detail-box' + (locked ? ' is-locked' : '');
+      const headRow = document.createElement('div');
+      headRow.className = 'detail-head-row';
       const head = document.createElement('div');
       head.className = 'detail-head';
       head.textContent = sec.title;
+      const lockBtn = document.createElement('button');
+      lockBtn.type = 'button';
+      lockBtn.className = 'lock-btn' + (locked ? ' locked' : '');
+      lockBtn.dataset.lockKey = sec.key;
+      lockBtn.textContent = locked ? '🔒 已锁' : '🔓 锁定';
+      lockBtn.title = locked ? '已锁定，切换参数时保留此栏修改' : '锁定此栏，切换参数或重抽时不被覆盖';
+      headRow.appendChild(head);
+      headRow.appendChild(lockBtn);
       const ta = document.createElement('textarea');
       ta.rows = state.level === 'basic' ? 3 : 4;
       ta.dataset.secIdx = String(idx);
       ta.dataset.secField = field;
       ta.value = sec[field] || sec.zh;
-      box.appendChild(head);
+      box.appendChild(headRow);
       box.appendChild(ta);
       frag.appendChild(box);
     });
@@ -233,16 +272,24 @@
 
   function runExpansion(saveToHistory = false) {
     state.idea = document.getElementById('ideaInput').value;
+    const cInput = document.getElementById('constraintsInput');
+    state.constraints = cInput ? cInput.value : '';
+    const prevByKey = {};
+    state.sections.forEach(s => { prevByKey[s.key] = s; });
+
     const res = window.PromptEngine.expand({
       domainKey: state.domain,
       rawIdea: state.idea,
       level: state.level,
       selectedOptions: state.selected[state.domain],
-      activeBoosterIds: state.boosters[state.domain]
+      activeBoosterIds: state.boosters[state.domain],
+      userConstraints: state.constraints
     });
-    state.sections = res.sections;
+    state.sections = res.sections.map(sec => (state.lockedKeys[sec.key] && prevByKey[sec.key]) ? prevByKey[sec.key] : sec);
     state.extra = res.extra;
     state.matchedPack = res.matchedPack;
+    state.conflicts = res.conflicts || [];
+    state.quality = res.quality || null;
     renderDetailCards();
     composeFinalPrompt();
     if (saveToHistory) recordHistorySnapshot();
@@ -322,6 +369,7 @@
     const next = btn.dataset.domain;
     if (next === state.domain) return;
     state.domain = next;
+    state.lockedKeys = {};
     state.idea = window.PROMPT_LEXICON.domains[next].examples[0];
     document.getElementById('ideaInput').value = state.idea;
     renderTabs();
@@ -379,7 +427,16 @@
     composeFinalPrompt();
   });
 
-  // Event delegation: Detail cards live edit
+  // Event delegation: Detail cards lock toggle & live edit
+  document.getElementById('detailCards').addEventListener('click', e => {
+    const lockBtn = e.target.closest('button[data-lock-key]');
+    if (!lockBtn) return;
+    const key = lockBtn.dataset.lockKey;
+    state.lockedKeys[key] = !state.lockedKeys[key];
+    renderDetailCards();
+    showToast(state.lockedKeys[key] ? '🔒 已锁定此栏，切换参数不会被覆盖' : '🔓 已解锁此栏');
+  });
+
   document.getElementById('detailCards').addEventListener('input', e => {
     const ta = e.target.closest('textarea[data-sec-idx]');
     if (!ta) return;
@@ -391,12 +448,19 @@
     }
   });
 
-  // Real-time debounced expansion while typing idea
+  // Real-time debounced expansion while typing idea or constraints
   let ideaTimer;
   document.getElementById('ideaInput').addEventListener('input', () => {
     clearTimeout(ideaTimer);
     ideaTimer = setTimeout(() => runExpansion(false), 240);
   });
+  const constraintsEl = document.getElementById('constraintsInput');
+  if (constraintsEl) {
+    constraintsEl.addEventListener('input', () => {
+      clearTimeout(ideaTimer);
+      ideaTimer = setTimeout(() => runExpansion(false), 240);
+    });
+  }
 
   document.getElementById('clearIdeaBtn').addEventListener('click', () => {
     const input = document.getElementById('ideaInput');
@@ -466,11 +530,45 @@
     state.activeLibTab = btn.dataset.lib;
     renderLibrary();
   });
+  const exportBtn = document.getElementById('exportPromptBtn');
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => {
+      const d = window.PROMPT_LEXICON.domains[state.domain];
+      const prompt = document.getElementById('finalPromptOutput').value.trim();
+      const extraText = state.extra && !document.getElementById('extraBox').classList.contains('hidden')
+        ? `\n\n---\n${document.getElementById('extraLabel').textContent}\n${document.getElementById('extraContent').textContent}`
+        : '';
+      const header = `# 灵感扩写工坊 · ${d.name} · ${LEVELS[state.level].label}\n原始想法：${(document.getElementById('ideaInput').value || d.examples[0]).trim()}\n质量评分：${state.quality ? state.quality.score : '--'}/100\n\n`;
+      const blob = new Blob([header + prompt + extraText + '\n'], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `prompt-${state.domain}-${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('⬇ 已导出提示词文本');
+    });
+  }
+
   document.getElementById('clearHistoryBtn').addEventListener('click', () => {
     state.history = window.PromptStore.clearHistory();
     renderLibrary();
     showToast('已清空最近记录');
   });
+
+  const clearAllBtn = document.getElementById('clearAllDataBtn');
+  if (clearAllBtn) {
+    clearAllBtn.addEventListener('click', () => {
+      if (!window.confirm('确定清空当前浏览器里的所有收藏、历史记录和自定义词条吗？此操作不可恢复。')) return;
+      window.PromptStore.clearAllLocalData();
+      state.saved = [];
+      state.history = [];
+      renderLibrary();
+      showToast('已清空本地全部数据');
+    });
+  }
   document.getElementById('libraryList').addEventListener('click', e => {
     const btn = e.target.closest('button[data-action]');
     if (!btn) return;

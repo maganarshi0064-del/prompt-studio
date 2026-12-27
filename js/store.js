@@ -3,7 +3,7 @@ window.PromptStore = (function () {
   const SAVED_KEY = 'prompt_studio_v3_saved';
   const HISTORY_KEY = 'prompt_studio_v4_history';
   const THEME_KEY = 'prompt_studio_theme';
-  const MAX_HISTORY = 12;
+  const MAX_HISTORY = 30;
 
   function loadJson(key, fallback) {
     try {
@@ -46,6 +46,14 @@ window.PromptStore = (function () {
     return [];
   }
 
+  function clearAllLocalData() {
+    try {
+      localStorage.removeItem(SAVED_KEY);
+      localStorage.removeItem(HISTORY_KEY);
+      localStorage.removeItem('prompt_studio_custom_lexicon_v1');
+    } catch (_) {}
+  }
+
   function initTheme() {
     let theme = '';
     try { theme = localStorage.getItem(THEME_KEY) || ''; } catch (_) {}
@@ -72,6 +80,7 @@ window.PromptStore = (function () {
     loadHistory,
     pushHistory,
     clearHistory,
+    clearAllLocalData,
     initTheme,
     setTheme,
     isDarkTheme

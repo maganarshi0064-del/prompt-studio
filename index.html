@@ -2,8 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>灵感扩写工坊 · Prompt Studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>灵感扩写工坊 · Prompt Studio - 免费 AI 提示词扩写与创作工作台</title>
+  <meta name="description" content="免费在线 AI 提示词扩写与创作工作台，支持视频生成、图像创作、营销推广与故事创作。提供三档深度、冲突检测、质量评分、分项锁定微调、中英文输出与本地收藏。" />
+  <link rel="canonical" href="https://prompt-studio.cloud.run/" />
+  <meta property="og:title" content="灵感扩写工坊 · Prompt Studio" />
+  <meta property="og:description" content="输入一句话灵感，智能扩写为可直接使用的专业 AI 提示词，支持冲突检查、质量评分与分项锁定微调。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://prompt-studio.cloud.run/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%23ffffff'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
@@ -93,6 +100,11 @@
             <div id="boosterChips" class="chips"></div>
           </div>
 
+          <div class="field">
+            <label for="constraintsInput">🚫 排除约束（可选，逗号分隔，例如：不要文字水印、不要模糊）</label>
+            <input id="constraintsInput" type="text" placeholder="填入你不希望 AI 出现的元素或风格…" />
+          </div>
+
           <button id="expandBtn" type="button" class="btn btn-primary expand-cta">
             ✨ 立即刷新扩写提示词
           </button>
@@ -120,6 +132,7 @@
                 <button type="button" data-lang="en">English</button>
                 <button type="button" data-lang="both" class="active">双语</button>
               </div>
+              <button id="exportPromptBtn" type="button" class="btn btn-soft btn-sm" title="导出为文本文件">⬇ 导出</button>
               <button id="savePromptBtn" type="button" class="btn btn-soft btn-sm">★ 收藏</button>
               <button id="copyPromptBtn" type="button" class="btn btn-primary btn-sm">📋 一键复制</button>
             </div>
@@ -127,8 +140,10 @@
 
           <div class="meter-row">
             <div class="meter-track"><div id="completenessBar" class="meter-fill"></div></div>
-            <span id="completenessText" class="subtext">结构完整度</span>
+            <span id="completenessText" class="subtext">质量评分</span>
           </div>
+          <div id="qualityBreakdown" class="quality-pills"></div>
+          <div id="conflictBox" class="conflict-box hidden" role="status" aria-live="polite"></div>
 
           <textarea id="finalPromptOutput" rows="10"></textarea>
 
@@ -144,7 +159,7 @@
         <div class="card stack">
           <div class="section-title">
             <div>
-              <h2>分项细节微调（改任意一项，上方自动同步）</h2>
+              <h2>分项细节微调（支持锁定单栏防覆盖，修改实时同步）</h2>
               <p id="detailCountHint" class="subtext"></p>
             </div>
             <button id="toggleDetailsBtn" type="button" class="btn btn-soft btn-sm">收起 ▴</button>
@@ -163,6 +178,7 @@
         </div>
         <div class="row">
           <button id="clearHistoryBtn" type="button" class="btn btn-sm text-danger hidden">清空历史</button>
+          <button id="clearAllDataBtn" type="button" class="btn btn-sm text-danger" title="清空当前浏览器中的收藏、历史与自定义词条">清空本地数据</button>
           <button id="closeLibraryBtn" type="button" class="btn btn-sm">关闭 ✕</button>
         </div>
       </div>
@@ -170,7 +186,7 @@
     </section>
 
     <footer class="site-footer">
-      纯静态极速运行 · 收藏与历史保存在本地浏览器 · 云端场景词库每 7 天后台自动扩充
+      免费轻量 · 收藏与历史仅保存在当前浏览器 · 云端场景词库自动同步更新（支持断网本地运行）
     </footer>
   </div>
 

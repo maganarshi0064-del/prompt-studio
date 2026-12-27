@@ -261,3 +261,64 @@ textarea:focus, select:focus, input:focus {
 .hidden { display: none !important; }
 .text-danger { color: var(--danger); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Quality Breakdown & Conflict Warnings */
+.quality-pills {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px;
+}
+.q-pill {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  background: var(--bg); border: 1px solid var(--border);
+  padding: 2px 8px; border-radius: 999px;
+}
+.q-pill strong { color: var(--text); font-weight: 700; margin-left: 2px; }
+.q-tip { font-size: 11.5px; color: var(--muted); width: 100%; margin-top: 2px; }
+
+.conflict-box {
+  background: rgba(245, 158, 11, 0.10);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html.dark .conflict-box {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+.conflict-item { display: flex; flex-direction: column; gap: 2px; }
+.conflict-item strong { color: #b45309; }
+html.dark .conflict-item strong { color: #fcd34d; }
+.conflict-sug { color: var(--muted); font-size: 11.5px; }
+
+/* Section Lock Header */
+.detail-head-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.lock-btn {
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s ease; flex-shrink: 0;
+}
+.lock-btn:hover { border-color: var(--primary); color: var(--primary); }
+.lock-btn.locked {
+  background: var(--primary-soft); border-color: var(--primary); color: var(--primary);
+}
+.detail-box.is-locked {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary-soft) inset;
+}
+
+/* Mobile Touch Target & Safe-Area Polish */
+@media (max-width: 639px) {
+  .container { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .expand-cta, .tab { min-height: 44px; }
+  .btn-sm { min-height: 36px; }
+  .chip { padding: 6px 11px; }
+  .toast { bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
+  .back-top { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+}
