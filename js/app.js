@@ -131,9 +131,21 @@
     return LEVELS[state.level].desc;
   }
 
-  function getPositiveAndNegative() {
+  function isInsCopyMode() {
+    if (state.domain !== 'marketing') return false;
+    const plat = isDailyMode() ? state.selectedDaily.channel : state.selected.marketing.platform;
+    return plat === 'ins';
+  }
+
+  function getEffectiveLang() {
     const domain = window.PromptEngine.getMergedDomain(state.domain);
-    const lang = domain.supportsLang ? state.lang : 'zh';
+    if (!domain.supportsLang) return 'zh';
+    if (state.domain === 'marketing' && !isInsCopyMode()) return 'zh';
+    return state.lang;
+  }
+
+  function getPositiveAndNegative() {
+    const lang = getEffectiveLang();
     const zhParts = state.sections.map(s => (s.zh || '').trim()).filter(Boolean);
     const enParts = state.sections.map(s => (s.en || '').trim()).filter(Boolean);
     const isMedia = state.domain === 'image' || state.domain === 'video';
@@ -336,7 +348,8 @@
     grid.innerHTML = '';
     grid.appendChild(frag);
 
-    document.getElementById('langSwitch').classList.toggle('hidden', !d.supportsLang);
+    const showLang = d.supportsLang && (state.domain !== 'marketing' || isInsCopyMode());
+    document.getElementById('langSwitch').classList.toggle('hidden', !showLang);
     renderLangButtons();
     document.getElementById('domainTip').textContent = isDailyMode() ? d.dailyTip : d.tip;
     document.getElementById('ideaInput').placeholder = isDailyMode() ? d.dailyPlaceholder : d.placeholder;
@@ -644,6 +657,9 @@
     } else {
       state.selected[state.domain][sel.dataset.optKey] = sel.value;
     }
+    const d = window.PromptEngine.getMergedDomain(state.domain);
+    const showLang = d.supportsLang && (state.domain !== 'marketing' || isInsCopyMode());
+    document.getElementById('langSwitch').classList.toggle('hidden', !showLang);
     runExpansion(false);
   });
 

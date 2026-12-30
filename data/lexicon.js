@@ -386,10 +386,10 @@ window.PROMPT_LEXICON = {
     marketing: {
       name: '文案推荐',
       supportsLang: true,
-      placeholder: '例如：一款主打零糖低卡的桂花乌龙气泡茶，夏季新品 6 元/罐',
-      dailyPlaceholder: '例如：周五下班提前十分钟走到地铁口，买到了一杯热乎的烤红薯',
+      placeholder: '例如：一款主打零糖低卡的桂花乌龙气泡茶，夏季新品上线',
+      dailyPlaceholder: '例如：周五下班提前十分钟走到地铁口，买到一个热乎乎的烤红薯',
       tip: '直接生成可复制发布的小红书、微博、Instagram 或朋友圈成稿文案（不再输出提示词）。',
-      dailyTip: '按你选的人设和平台节奏，直接写出像真人随手发的日常推文；切换「中 / EN / 双语」可轻松发 INS。',
+      dailyTip: '国内平台默认输出纯中文成稿，切到 Instagram（INS）时可自由切换「中 / EN / 双语」。',
       examples: [
         '一款主打零糖低卡的桂花乌龙气泡茶，夏季新品上线',
         '面向独居年轻人的静音桌面迷你咖啡机，定价 299 元',
@@ -397,10 +397,48 @@ window.PROMPT_LEXICON = {
         '帮大学生整理期末笔记的轻量效率工具，免费试用'
       ],
       dailyExamples: [
-        '周五下班提前十分钟走到地铁口，买到了一杯热乎的烤红薯',
+        '周五下班提前十分钟走到地铁口，买到一个热乎乎的烤红薯',
         '家里那只橘猫把我的耳机藏进鞋柜，找了二十分钟才发现',
         '下雨天窝在阳台上听雨，结果咖啡凉了一半才想起来喝',
         '三十岁以后发现，晚饭少吃两口比喝十杯养生茶都管用'
+      ],
+      dailyScenePacks: [
+        {
+          id: 'daily_commute_sweetpotato',
+          keywords: ['下班', '地铁', '通勤', '烤红薯', '红薯', '路边', '晚高峰', '周五'],
+          shortZh: '提前十分钟出门，在地铁口买到了热乎乎的烤红薯。',
+          midZh: '剥开焦脆的皮，热气扑在手指上，风好像都没那么冷了。忙了一整周，这种不用排队的小运气其实挺管用。',
+          detailZh: '街边摊主特意挑了个偏软心大的，用旧牛皮纸袋裹了两层。捧着它一路走去进站口，整节车厢里就我手里暖烘烘的。',
+          enShort: 'Caught the early train home and grabbed a hot roasted sweet potato by the station.',
+          enMid: 'Warm paper bag in cold hands, quiet relief after a long week. Small luck is still luck.'
+        },
+        {
+          id: 'daily_pet_trouble',
+          keywords: ['猫', '橘猫', '狗', '宠物', '耳机', '鞋柜', '抓', '掉毛', '铲屎'],
+          shortZh: '找了二十分钟的耳机，最后在猫窝旁的鞋柜里发现了。',
+          midZh: '某位当事人正趴在阳光最好的地毯角眯眼打呼，连耳朵都没动一下，一副“跟我毫无关系”的理直气壮。',
+          detailZh: '耳机仓上还多了两道浅浅的牙印。原本准备严肃教育两句，结果它伸了个长长的懒腰往我脚边一靠，算了，没原则这事儿我早就认了。',
+          enShort: 'Spent twenty minutes hunting for my earbuds—found them tucked inside the shoe cabinet by the cat.',
+          enMid: 'The prime suspect is curled up in a sunbeam, completely unbothered.'
+        },
+        {
+          id: 'daily_rain_coffee',
+          keywords: ['下雨', '雨天', '阳台', '咖啡', '听雨', '发呆', '茶', '周末', '阴天'],
+          shortZh: '窗外下着细雨，坐着听了一会儿，咖啡凉了一半才想起来喝。',
+          midZh: '凉掉的美式微酸，反而比刚泡好时更适合阴天。平时总嫌时间过得急，偶尔发十分钟呆其实一点也不算浪费。',
+          detailZh: '玻璃栏杆上挂着一排细水珠，楼下街道偶尔驶过一辆车，轮胎碾过积水发出轻闷的沙沙声。什么事都没急着处理，居然睡了个踏实的午觉。',
+          enShort: 'Listened to the rain from the balcony and forgot my coffee until it turned cool.',
+          enMid: 'Honestly, lukewarm coffee fits a slow rainy afternoon better anyway.'
+        },
+        {
+          id: 'daily_life_insight',
+          keywords: ['三十岁', '长大', '晚饭', '养生', '熬夜', '睡觉', '发现', '年纪', '工作'],
+          shortZh: '越来越觉得，晚饭少吃两口、早点关灯，比折腾十种养生法都管用。',
+          midZh: '以前总想找什么立竿见影的办法把状态拉回来，后来发现真正稳住人的，大多是睡够七小时、好好吃饭这些最朴素的小事。',
+          detailZh: '昨晚十一点前把手机丢到客厅充电，今天醒来居然没等闹钟响。很多纠结其实不用想出答案，先睡一觉第二天就轻了一半。',
+          enShort: 'Turns out eating a lighter dinner and turning off the lights early beats every complex wellness hack.',
+          enMid: 'Most days are steadied by the simplest habits we keep overlooking.'
+        }
       ],
       options: [
         {

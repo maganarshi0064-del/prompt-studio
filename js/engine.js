@@ -146,12 +146,14 @@ window.PromptEngine = (function () {
       data: `简单做个真实体验记录：${topic}。`
     };
     const openingZh = hookMap[tone.id] || hookMap.authentic;
+    const hasChineseInTopic = /[\u4e00-\u9fa5]/.test(topic);
+    const topicEnLabel = hasChineseInTopic ? (matched?.label === '食品饮品' ? 'this drink' : matched?.label === '小家电与数码' ? 'this compact gadget' : matched?.label === '线下门店活动' ? 'this neighborhood spot' : matched?.label === '软件与效率工具' ? 'this lightweight tool' : 'this recent find') : shortTopic;
     const openingEn = {
-      authentic: `Been reaching for this lately and honestly glad I tried it: ${shortTopic}.`,
-      restrained: `A quiet, honest note on ${shortTopic}.`,
-      contrast: `Switched to this recently and the everyday difference is clear: ${shortTopic}.`,
-      data: `Quick real-world notes after using this: ${shortTopic}.`
-    }[tone.id] || `A quick note on ${shortTopic}.`;
+      authentic: `Been reaching for ${topicEnLabel} lately and honestly glad I tried it.`,
+      restrained: `A quiet, honest note on ${topicEnLabel}.`,
+      contrast: `Switched to ${topicEnLabel} recently and the everyday difference is clear.`,
+      data: `Quick real-world notes after spending time with ${topicEnLabel}.`
+    }[tone.id] || `A quick note on ${topicEnLabel}.`;
 
     const bodyZh = matched?.subjectZh || `整体用下来最明显的感受是踏实顺手，细节做得很克制，刚好对上${audience.zh}平时最在意的那几点。`;
     const bodyEn = matched?.subjectEn || `Clean details, easy to use day to day, and thoughtfully balanced without unnecessary noise.`;
@@ -207,7 +209,6 @@ window.PromptEngine = (function () {
       zhLines.push(rawTagsZh.join(' '));
 
       enLines.push(openingEn, bodyEn);
-      if (customPos) enLines.push(customPos);
       if (ctaEn) enLines.push(ctaEn);
       enLines.push(rawTagsEn.join(' '));
     } else if (platform.id === 'weibo') {
@@ -220,7 +221,7 @@ window.PromptEngine = (function () {
       zhLines.push(`${weiboTag} ${parts.join(has('short_lines') ? '\n\n' : '')}`);
       if (has('ab_titles')) zhLines.unshift(`短标题备选：${titleChoices.join(' / ')}`);
 
-      enLines.push(`${openingEn}\n${bodyEn}${customPos ? `\n${customPos}` : ''}`);
+      enLines.push(`${openingEn}\n${bodyEn}`);
     } else if (platform.id === 'ins') {
       zhLines.push(openingZh);
       if (level !== 'basic') zhLines.push(bodyZh);
@@ -231,7 +232,6 @@ window.PromptEngine = (function () {
 
       enLines.push(openingEn);
       if (level !== 'basic') enLines.push(bodyEn);
-      if (customPos) enLines.push(customPos);
       if (ctaEn) enLines.push(ctaEn);
       enLines.push('.');
       enLines.push(rawTagsEn.join(' '));
@@ -266,14 +266,31 @@ window.PromptEngine = (function () {
     };
   }
 
-  function buildDailyPost({ idea, matched, level, persona, topic, channel, rhythm, activeBoosterIds, customReq, customPersona }) {
+  function matchDailyScene(domain, idea) {
+    const lower = String(idea || '').toLowerCase();
+    let best = null;
+    let bestScore = 0;
+    for (const pack of (domain.dailyScenePacks || [])) {
+      let score = 0;
+      (pack.keywords || []).forEach(kw => {
+        if (kw && lower.includes(kw.toLowerCase())) score += 1;
+      });
+      if (score > bestScore) {
+        bestScore = score;
+        best = pack;
+      }
+    }
+    return best;
+  }
+
+  function buildDailyPost({ domain, idea, level, persona, topic, channel, rhythm, activeBoosterIds, customReq, customPersona }) {
     const cleanIdea = trimTopicIdea(idea);
     const has = (id) => (activeBoosterIds || []).includes(id);
     const customPos = splitCustomNegative(customReq).positive;
-    const isShort = level === 'basic' || rhythm.id === 'short';
+    const isShort = level === 'basic' || (level === 'standard' && rhythm.id === 'short');
     const customPersonaClean = String(customPersona || '').trim();
+    const dScene = matchDailyScene(domain, cleanIdea);
 
-    // Authentic distinct voice templates per persona (no AI clichés, concrete rhythm)
     const voiceOpeners = {
       gentle: `${cleanIdea}。`,
       worker: `今日份微小进展：${cleanIdea}。`,
@@ -281,46 +298,41 @@ window.PromptEngine = (function () {
       minimal: `${cleanIdea}。`,
       curious: `突然注意到一件小事：${cleanIdea}。`,
       traveler: `路上记一笔，${cleanIdea}。`,
-      custom: customPersonaClean ? `（${smartShortTitle(customPersonaClean, 16)}视角）${cleanIdea}。` : `${cleanIdea}。`
+      custom: customPersonaClean ? `（${smartShortTitle(customPersonaClean, 14)}视角）${cleanIdea}。` : `${cleanIdea}。`
     };
     const voiceFollows = {
-      gentle: '当时风刚好不算大，也没急着赶路，就那样多待了两分钟。',
-      worker: '算下来比昨天顺畅一点点，勉强可以算本周值得记下的好消息。',
-      cat: '嘴上说了两句，转身还是顺手多添了一小勺罐头。',
-      minimal: '光线很干净，颜色压得很低，画面里没有多余的东西。',
-      curious: '仔细想想平时路过十次都没留意，换个时间点看确实不太一样。',
-      traveler: '没专门找攻略，反而是这种拐角遇上的小插曲更好记。',
+      gentle: dScene?.midZh || '当时没急着赶路，就那样顺手停了两分钟，心里松下来一点。',
+      worker: dScene?.midZh || '算下来比昨天顺畅一点点，勉强算本周值得记下的好消息。',
+      cat: dScene?.midZh || '嘴上说了两句，转身还是乖乖把事情善了后。',
+      minimal: dScene?.midZh || '光线干净，颜色很低，画面里刚好没有多余的东西。',
+      curious: dScene?.midZh || '平时路过十次都没留意，换个时间点看居然完全不一样。',
+      traveler: dScene?.midZh || '没专门做攻略，反而是这种拐角遇上的小插曲更好记。',
       custom: customPersonaClean
-        ? `按「${customPersonaClean}」的口吻留一句：今天不算多特别，但刚好值得记下这一瞬。`
-        : '把当时的画面原样留着，不用写太满。'
+        ? `${dScene?.midZh || `以「${smartShortTitle(customPersonaClean, 18)}」的口吻，把这一瞬原样留着。`}`
+        : (dScene?.midZh || '把当时的画面原样留着，不用写太满。')
     };
     const voiceEnds = {
       gentle: '今天大概也就这样，挺好。',
       worker: '行吧，明天继续搬砖，今晚先早点歇着。',
       cat: '算了，家里总得有一个脾气好的，显然不是它。',
       minimal: '刚好留白。',
-      curious: '你们平时会不会也偶尔注意到这种奇怪的小细节？',
-      traveler: '记下来，免得过两天忘了。',
+      curious: '你们平时会不会也偶尔留意到这种小细节？',
+      traveler: '先记下来，免得过两天忘了。',
       custom: '先记在这儿。'
     };
 
-    const topicTailEn = {
-      daily: 'Nothing dramatic, just a small quiet moment worth keeping.',
-      mood: 'Keeping the pace unhurried today.',
-      photo: 'Unfiltered light, paused for a second.',
-      rant: 'Mildly chaotic, slightly funny, moving on.',
-      view: 'Funny how small details shift the whole day.',
-      greet: 'Hope your day stays light and unhurried.'
-    }[topic.id] || 'A quiet note from today.';
-
     const pId = voiceOpeners[persona.id] ? persona.id : 'gentle';
     const zhParts = [voiceOpeners[pId]];
-    // Always show customPersona voice even when rhythm is 'short'!
+
+    // Show vivid middle paragraph for standard/detailed (or when custom persona is set!)
     if (!isShort || (pId === 'custom' && customPersonaClean)) {
       zhParts.push(voiceFollows[pId]);
     }
-    if (level === 'detailed' || has('object_anchor')) {
-      zhParts.push(topic.id === 'greet' ? '窗外天色刚亮/刚暗下来，手边一杯温水正好入口。' : '当时顺手看了眼时间，顺便把它记在了备忘录里。');
+    // Show rich sensory detail paragraph on 细写 mode (or when object_anchor is explicitly chosen)
+    if (level === 'detailed' && dScene?.detailZh) {
+      zhParts.push(dScene.detailZh);
+    } else if (has('object_anchor') && !dScene?.detailZh && level === 'detailed') {
+      zhParts.push('风停了一小会儿，手边那点温度和周围的动静，比匆忙拍十张照更记得住。');
     }
     if (has('light_humor') && pId !== 'worker' && pId !== 'cat') {
       zhParts.push('（虽然理智告诉我这没什么了不起，但心情确实变好了那么两分。）');
@@ -348,9 +360,23 @@ window.PromptEngine = (function () {
       zhPost = zhParts.join(has('short_lines') ? '\n\n' : '\n');
     }
 
+    // Pure, natural English caption without slapping raw Chinese inside!
+    const hasChineseIdea = /[\u4e00-\u9fa5]/.test(cleanIdea);
+    const enMain = dScene?.enShort || (hasChineseIdea
+      ? {
+          daily: 'Nothing dramatic today—just a quiet little moment worth keeping.',
+          mood: 'Slowed down for a few minutes and let the day breathe.',
+          photo: 'Unfiltered light, paused for a second.',
+          rant: 'Mildly chaotic, slightly funny, moving on.',
+          view: 'Funny how small details shift the whole day.',
+          greet: 'Hope your day stays light and unhurried.'
+        }[topic.id] || 'A quiet note from today.'
+      : `${cleanIdea}.`);
+    const enSecond = dScene?.enMid || 'Kept it simple and unhurried.';
+
     const enPost = channel.id === 'ins'
-      ? `${cleanIdea}\n\n${topicTailEn}${customPos ? `\n\n${customPos}` : ''}\n\n.\n#dailyjournal #quietmoments #simpledays`
-      : `${cleanIdea}.\n\n${topicTailEn}${customPos ? `\n${customPos}` : ''}`;
+      ? `${enMain}${level !== 'basic' ? `\n\n${enSecond}` : ''}\n\n.\n#dailyjournal #quietmoments #simpledays`
+      : `${enMain}${level !== 'basic' ? `\n\n${enSecond}` : ''}`;
 
     const extras = [];
     if (has('three_versions')) {
@@ -529,6 +555,7 @@ window.PromptEngine = (function () {
     if (domainKey === 'marketing') {
       if (isDaily) {
         return buildDailyPost({
+          domain,
           idea,
           matched,
           level,
