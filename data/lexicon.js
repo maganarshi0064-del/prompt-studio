@@ -1,1466 +1,670 @@
-// 内置四大领域结构化词库（支持通过 API 扩充并合并自定义词条）
+// 四大领域结构化词库（去空话、重具体质感、支持分组下拉与分类加料，兼容每周云端扩充）
 window.PROMPT_LEXICON = {
-  "levels": {
-    "basic": {
-      "label": "⚡ 基础版",
-      "short": "基础扩充",
-      "desc": "精简扩充 · 核心要点快速出片"
-    },
-    "standard": {
-      "label": "✨ 完整版",
-      "short": "标准完整",
-      "desc": "结构均衡 · 日常创作推荐档"
-    },
-    "detailed": {
-      "label": "🔥 深度详细版",
-      "short": "极致详细",
-      "desc": "细节拉满 · 导演/专家级精修"
-    }
+  levels: {
+    basic: { label: '精简', short: '精简版', desc: '抓住核心画面与要素，快出初稿' },
+    standard: { label: '标准', short: '标准版', desc: '结构完整、语言克制，日常推荐' },
+    detailed: { label: '细写', short: '细写版', desc: '补足光线方向、材质瑕疵与约束' }
   },
-  "domains": {
-    "video": {
-      "name": "视频生成",
-      "icon": "🎬",
-      "supportsLang": true,
-      "placeholder": "例如：一只橘猫在捕老鼠",
-      "tip": "提示词由「内置场景词库 + 参数组合 + 自定义词条」实时拼装，并由后台每 7 天自动扩充热门新题材。",
-      "examples": [
-        "一只橘猫在捕老鼠",
-        "雨夜赛博街头的咖啡馆外，机器人撑伞走过",
-        "一杯手冲咖啡在晨光中缓缓注入玻璃壶的特写",
-        "一位白衣侠客在竹林细雨中收剑回眸",
-        "海边悬崖灯塔在金色日落中迎来巨浪拍岸",
-        "清晨东京街头，背着帆布包的女孩边走边拍 vlog",
-        "一款无线耳机从黑色礼盒中缓缓升起，金属高光扫过机身"
+
+  domains: {
+    video: {
+      name: '视频生成',
+      supportsLang: true,
+      placeholder: '例如：一只橘猫蹲在旧厨房木地板上，准备扑向墙角窜出的老鼠',
+      tip: '好视频提示词靠「具体动作 + 光源方向 + 镜头轨迹」，不靠堆砌“震撼”“绝美”。词库每 7 天自动增补。',
+      examples: [
+        '一只橘猫在捕老鼠',
+        '雨夜街角的咖啡馆外，旧机器人撑着透明雨伞停在屋檐下',
+        '手冲咖啡在清晨窗光里缓缓注入玻璃分享壶',
+        '白衣侠客在竹林细雨中收剑回眸，水珠从剑脊滑落',
+        '海边悬崖灯塔在日落退潮时迎来第一道长浪'
       ],
-      "options": [
+      options: [
         {
-          "key": "target",
-          "label": "适配视频模型",
-          "values": [
-            {
-              "id": "general",
-              "zh": "通用电影感（Veo / Sora）",
-              "en": "cinematic AI video prompt"
-            },
-            {
-              "id": "kling",
-              "zh": "可灵 / 即梦（强调物理连贯）",
-              "en": "realistic physics continuity, crisp motion trajectories"
-            },
-            {
-              "id": "runway",
-              "zh": "Runway（强调运镜与景深）",
-              "en": "controlled camera choreography, expressive depth of field"
-            }
+          key: 'target',
+          label: '目标视频模型',
+          values: [
+            { id: 'general', zh: '通用写实（Veo / Sora）', en: '' },
+            { id: 'kling', zh: '可灵 / 即梦（强调物理连贯）', en: 'physically grounded motion, natural weight and momentum' },
+            { id: 'runway', zh: 'Runway（强调运镜控制）', en: 'controlled camera movement, consistent spatial geometry' }
           ]
         },
         {
-          "key": "style",
-          "label": "画面风格",
-          "values": [
-            {
-              "id": "cinematic",
-              "zh": "电影级写实实拍",
-              "en": "cinematic photorealistic live-action, 35mm cinema film"
-            },
-            {
-              "id": "pixar",
-              "zh": "皮克斯 3D 动画",
-              "en": "Pixar-style 3D animation, tactile fur shaders, expressive characters"
-            },
-            {
-              "id": "ghibli",
-              "zh": "日系手绘动画",
-              "en": "hand-drawn anime aesthetic, Studio Ghibli painterly textures"
-            },
-            {
-              "id": "doc",
-              "zh": "BBC 自然纪录片微距",
-              "en": "BBC wildlife documentary footage, crisp telephoto clarity"
-            },
-            {
-              "id": "retro",
-              "zh": "复古 16mm 胶片",
-              "en": "nostalgic 1990s 16mm film aesthetic, soft halation, organic grain"
-            },
-            {
-              "id": "miniature",
-              "zh": "微缩移轴模型感",
-              "en": "tilt-shift miniature diorama aesthetic, tactile handcrafted textures"
-            }
+          key: 'style',
+          label: '画面风格',
+          values: [
+            { id: 'cinematic', zh: '实拍 35mm 电影感', en: 'shot on 35mm film, natural skin and surface texture' },
+            { id: 'doc', zh: '自然纪录片长焦', en: 'observational wildlife documentary footage, natural color' },
+            { id: 'retro', zh: '复古 16mm 胶片', en: '1990s 16mm film footage, soft halation, organic grain' },
+            { id: 'ghibli', zh: '日系手绘动画', en: 'hand-drawn Japanese anime aesthetic, painterly backgrounds' },
+            { id: 'pixar', zh: '柔和 3D 角色动画', en: 'tactile 3D animated film look, expressive motion and soft fur shaders' },
+            { id: 'miniature', zh: '微缩移轴模型感', en: 'tilt-shift miniature diorama look, handcrafted tactile materials' }
           ]
         },
         {
-          "key": "camera",
-          "label": "镜头运镜",
-          "values": [
-            {
-              "id": "low_track",
-              "zh": "贴地低角度跟随推进",
-              "en": "low-angle dynamic tracking shot gliding close to the ground"
-            },
-            {
-              "id": "slow_mo",
-              "zh": "120fps 高速慢动作特写",
-              "en": "high-speed 120fps slow-motion close-up freezing kinetic details"
-            },
-            {
-              "id": "orbit",
-              "zh": "平滑环绕推拉",
-              "en": "smooth gimbal orbit shot pushing gently into the focal action"
-            },
-            {
-              "id": "handheld",
-              "zh": "纪实微晃手持跟拍",
-              "en": "subtle handheld documentary camera with natural focus pull"
-            },
-            {
-              "id": "one_take",
-              "zh": "一镜到底穿梭跟随",
-              "en": "seamless continuous one-take camera following the entire beat"
-            },
-            {
-              "id": "drone",
-              "zh": "航拍俯冲拉远",
-              "en": "sweeping aerial drone swoop pulling back to reveal grand scale"
-            }
+          key: 'camera',
+          label: '镜头运镜',
+          values: [
+            { id: 'low_track', zh: '贴地低角度跟随', en: 'low-angle tracking shot moving close to the ground' },
+            { id: 'slow_mo', zh: '120fps 慢动作捕捉', en: '120fps slow-motion close-up isolating physical movement' },
+            { id: 'orbit', zh: '平缓弧形环绕', en: 'slow gimbal arc moving around the subject' },
+            { id: 'handheld', zh: '纪实微晃手持', en: 'subtle handheld documentary camera with organic focus pull' },
+            { id: 'one_take', zh: '一镜到底跟拍', en: 'continuous single-take camera following the action beat' },
+            { id: 'drone', zh: '航拍缓慢拉升', en: 'steady aerial pullback revealing the wider landscape' }
           ]
         },
         {
-          "key": "lighting",
-          "label": "场景光影",
-          "values": [
-            {
-              "id": "golden",
-              "zh": "午后暖阳与尘埃光柱",
-              "en": "warm golden afternoon sunlight streaming diagonally with floating dust motes"
-            },
-            {
-              "id": "moody",
-              "zh": "微暗室内戏剧侧光",
-              "en": "moody dim interior with dramatic rim light and deep cozy shadows"
-            },
-            {
-              "id": "morning",
-              "zh": "清晨柔光与逆光轮廓",
-              "en": "soft morning backlight glowing along edges and fine textures"
-            },
-            {
-              "id": "rainy",
-              "zh": "雨夜冷暖霓虹反射",
-              "en": "rainy night reflections with cinematic teal-and-amber contrast"
-            },
-            {
-              "id": "overcast",
-              "zh": "阴天柔散电影冷调",
-              "en": "soft diffused overcast daylight, understated cool Nordic color palette"
-            }
+          key: 'lighting',
+          label: '场景光影',
+          values: [
+            { id: 'golden', zh: '午后斜阳与微尘光柱', en: 'low afternoon sunlight angled through blinds with floating dust' },
+            { id: 'morning', zh: '清晨窗口柔光', en: 'soft cool morning window light brushing along edges' },
+            { id: 'moody', zh: '昏暗室内戏剧侧光', en: 'dim interior lit by a warm directional side lamp, deep shadows' },
+            { id: 'rainy', zh: '雨夜湿路面反光', en: 'rain-slicked asphalt reflecting muted streetlamps and warm storefronts' },
+            { id: 'overcast', zh: '阴天散射冷调', en: 'diffused overcast daylight, restrained desaturated palette' }
           ]
         }
       ],
-      "boosters": [
-        {
-          "id": "dust",
-          "zh": "空气尘埃/粒子光束",
-          "en": "visible floating dust particles in volumetric light"
-        },
-        {
-          "id": "physics",
-          "zh": "强化真实物理惯性",
-          "en": "authentic momentum, fur/cloth follow-through, zero floaty motion"
-        },
-        {
-          "id": "bokeh",
-          "zh": "电影浅景深虚化",
-          "en": "creamy shallow depth of field with soft foreground bokeh"
-        },
-        {
-          "id": "stable",
-          "zh": "防闪烁防畸变锁定",
-          "en": "stable temporal coherence, consistent anatomy, no morphing flicker"
-        },
-        {
-          "id": "audio",
-          "zh": "附原生环境音效提示",
-          "en": "synced natural ambient foley and subtle atmospheric score"
-        },
-        {
-          "id": "anamorphic",
-          "zh": "变形宽银幕眩光",
-          "en": "anamorphic cinema lens flare, subtle horizontal streak"
-        },
-        {
-          "id": "color_film",
-          "zh": "Kodak 胶片调色",
-          "en": "Kodak 2383 film print color grading"
-        },
-        {
-          "id": "match_cut",
-          "zh": "丝滑转场衔接",
-          "en": "seamless match-cut rhythm between shots"
-        },
-        {
-          "id": "weather_fx",
-          "zh": "细腻雨雪/薄雾动态",
-          "en": "layered drifting mist and crisp weather particles"
-        },
-        {
-          "id": "skin_real",
-          "zh": "真实皮肤与微表情",
-          "en": "authentic skin pores and subtle micro-expressions"
-        }
+      boosterGroups: [
+        { id: 'light', label: '光影与空气' },
+        { id: 'motion', label: '物理与质感' },
+        { id: 'lens', label: '镜头与声音' }
       ],
-      "scenePacks": [
+      boosters: [
+        { id: 'dust', group: 'light', zh: '光束中的浮尘', en: 'subtle floating dust motes catching diagonal sunlight' },
+        { id: 'rain_mist', group: 'light', zh: '潮湿薄雾/水汽', en: 'light humid mist diffusing distant light sources' },
+        { id: 'warm_cool', group: 'light', zh: '自然冷暖光对比', en: 'subtle warm practical light balanced against cool ambient shadow' },
+        { id: 'physics', group: 'motion', zh: '真实重心与惯性', en: 'grounded weight shift, fur and cloth follow-through' },
+        { id: 'imperfect', group: 'motion', zh: '保留环境使用痕迹', en: 'subtle worn wood grain, scuffed edges, lived-in details' },
+        { id: 'micro_move', group: 'motion', zh: '风吹毛发/衣袂微动', en: 'gentle secondary breeze moving fur, loose hair, or fabric' },
+        { id: 'bokeh', group: 'lens', zh: '前景虚化纵深', en: 'softly blurred foreground object framing shallow depth of field' },
+        { id: 'stable', group: 'lens', zh: '主体一致性防畸变', en: 'consistent subject proportions and temporal stability, no flicker' },
+        { id: 'audio', group: 'lens', zh: '同期拟音与底噪', en: 'natural ambient room tone and crisp synchronized foley' },
+        { id: 'anamorphic', group: 'lens', zh: '宽银幕轻眩光', en: 'subtle horizontal anamorphic flare on highlights' }
+      ],
+      scenePacks: [
         {
-          "id": "cat_mouse",
-          "label": "橘猫捕鼠",
-          "keywords": [
-            "橘猫",
-            "猫",
-            "老鼠",
-            "耗子",
-            "cat",
-            "mouse"
-          ],
-          "requireAllGroups": [
-            [
-              "猫",
-              "橘猫",
-              "cat"
-            ],
-            [
-              "鼠",
-              "老鼠",
-              "耗子",
-              "mouse"
-            ]
-          ],
-          "subjectZh": "主角是一只毛发蓬松、橘白相间的橘猫，琥珀色双瞳紧锁前方，胡须微颤、双耳向前压低、后腿肌肉紧绷蓄力；几步外是一只机警的灰褐色小老鼠，贴着墙角探头张望后突然加速窜出。橘猫瞬间爆发飞身扑跃，前爪凌空探出，尾巴在空中顺势摆动保持平衡。",
-          "subjectEn": "A fluffy ginger-and-white tabby cat with bright amber eyes locked onto its prey, whiskers twitching, ears flattened forward, hind legs coiling with taut energy; ahead, a nimble grey-brown mouse peeks from the baseboard and bolts across the floor. The cat erupts into a fluid pounce, front paws outstretched and tail whipping mid-air for balance.",
-          "envZh": "场景设在充满烟火气的老式木屋厨房角落，温润略带划痕的木地板清晰可见，背景散落着木箱、陶罐与橱柜底部阴影，前景有微虚化的木椅腿拉出空间纵深。",
-          "envEn": "Set in a cozy rustic wooden kitchen corner with gently worn floorboards, wooden crates, ceramic jars, and shadowed cabinet kickboards, framed past a softly blurred wooden chair leg in the foreground.",
-          "beatsZh": "分镜节奏（约 8 秒）：0-2秒 贴地特写聚焦橘猫压低身姿的专注眼神与后腿轻颤；2-5秒 老鼠突然窜出，镜头紧跟橘猫低空飞扑，爪尖擦过木地板扬起细微尘粒；5-8秒 橘猫敏捷急停滑步，低头好奇探查前爪下的动静。",
-          "beatsEn": "Timeline (~8s): 0-2s ground-level focus on the ginger cat crouching low with intense gaze; 2-5s the mouse darts out and the camera tracks the explosive mid-air leap kicking up tiny dust specks; 5-8s agile landing skid as the cat peers down under its paws.",
-          "microZh": "微观质感与物理细节：橘猫每一缕背毛在逆光下泛出温暖金边，瞳孔随距离拉近微微收缩，肉垫与木纹接触瞬间产生真实的轻微打滑与重心前倾；小老鼠长尾甩出自然弧线，带起地板缝隙里细小的光线尘埃。",
-          "microEn": "Micro-details & physics: backlit golden rim on individual tabby fur strands, dilating amber pupils, realistic paw-pad skid and weight shift on wood grain, mouse tail curving naturally while stirring sunlit floor dust.",
-          "extraZh": "原生音效建议：爪垫轻擦木地板的沙沙声、老鼠细碎急促的跑动声、起跳瞬间的气流声，搭配轻快俏皮的拨弦（Pizzicato）配乐。",
-          "extraEn": "Audio cues: soft paws scraping wood floorboards, rapid tiny mouse footsteps, subtle leap whoosh, playful pizzicato strings."
+          id: 'cat_mouse',
+          label: '橘猫捕鼠',
+          keywords: ['橘猫', '猫', '老鼠', '耗子', 'cat', 'mouse'],
+          requireAllGroups: [['猫', '橘猫', 'cat'], ['鼠', '老鼠', '耗子', 'mouse']],
+          subjectZh: '一只体态微胖、橘白相间的家猫压低肩胛贴在地板上，胡须微微前探，耳朵向两侧扣低，琥珀色瞳孔盯住前方墙根；几步外一只灰褐色小鼠贴着踢脚线探头停顿半秒，随即窜向橱柜方向。橘猫后腿蹬地起扑，前爪张开，尾巴向侧面甩出稳住重心。',
+          subjectEn: 'A slightly plump ginger-and-white tabby cat crouches flat against the floor, whiskers angled forward, ears pinned low, amber eyes fixed on the baseboard; a nimble grey-brown mouse pauses briefly before bolting toward the cabinet. The cat launches forward with hind legs driving off the boards, front paws extended, tail whipping sideways for balance.',
+          envZh: '老式木屋厨房角落，旧松木地板带有细微划痕和哑光磨损，墙边靠着一只陶罐和木箱；前景左下角被微虚化的木椅腿自然挡住一部分，形成贴地窥视的纵深。',
+          envEn: 'A lived-in rustic kitchen corner with worn, lightly scratched pine floorboards, a ceramic jar and wooden crate tucked against the wall; a softly blurred wooden chair leg frames the lower foreground edge.',
+          beatsZh: '0–2秒 贴地固定镜头，拍橘猫压低身子的眼神和后腿轻颤蓄力；2–5秒 老鼠突然蹿出，镜头贴地低速横移紧跟橘猫扑跃，带起地板缝隙里的几粒细尘；5–8秒 橘猫前爪落地轻微打滑停住，低头嗅看爪前的空隙。',
+          beatsEn: '0–2s low static shot holding on the cat’s narrowed gaze and trembling hind legs; 2–5s the mouse darts out and the camera glides along the floor tracking the leap through drifting dust specks; 5–8s the cat lands with a tiny paw skid and peers curiously along the skirting board.',
+          microZh: '背毛边缘在斜光里透出细亮毛边，肉垫踩过旧木板有真实摩擦和微滑，小鼠尾巴在转弯时甩出自然弧线。',
+          microEn: 'Backlit rim catches stray strands of ginger fur, paw pads compress and skid slightly on worn wood grain, and the mouse’s tail whips smoothly through the turn.',
+          extraZh: '同期声音：爪垫擦过木地板的轻响、细碎急促的鼠足声、起跳时一声短促空气呼声，无旁白，可留纯粹自然环境底噪。',
+          extraEn: 'Audio: light scrape of paws on timber, tiny frantic pattering near the baseboard, a brief leap whoosh, quiet natural kitchen room tone.'
         },
         {
-          "id": "cyber_rain",
-          "label": "赛博雨夜",
-          "keywords": [
-            "赛博",
-            "机器人",
-            "雨夜",
-            "霓虹",
-            "未来城市",
-            "cyber",
-            "robot",
-            "neon"
-          ],
-          "subjectZh": "主体身处潮湿反光的未来街区，金属外壳或防水风衣表面挂满细密水珠，行走/转向时伴随细微机械关节联动与霓虹灯牌的流动倒影。",
-          "subjectEn": "Subject moving through a rain-slicked futuristic street, fine raindrops beading on metallic plating or waterproof fabric, subtle mechanical articulation and shifting neon reflections.",
-          "envZh": "高密度赛博都市巷口，湿润柏油路面映射出青蓝与品红全息招牌，蒸汽从地下通风口缓缓升腾，远处悬浮车流拉出柔和光轨。",
-          "envEn": "Dense cyberpunk alleyway with wet asphalt mirroring cyan and magenta holographic signs, steam rising softly from street vents, distant traffic lights trailing bokeh.",
-          "beatsZh": "分镜节奏：0-3秒 中景确立雨夜霓虹街道氛围与雨丝飘落；3-6秒 镜头平稳贴近主体，捕捉撑伞/转头瞬间水滴滑落的高光细节；6-9秒 缓缓拉远融入纵深街景。",
-          "beatsEn": "Timeline: 0-3s medium shot establishing neon rain atmosphere; 3-6s smooth push-in capturing water droplets rolling off the umbrella edge; 6-9s gentle pull-back into the glowing street depth.",
-          "microZh": "微观质感：雨水击打地面溅起微米级涟漪，霓虹灯管伴随轻微电流闪烁，空气中弥漫潮湿雾气与冷暖光晕折射。",
-          "microEn": "Micro-details: crisp raindrop ripples on puddles, faint neon tube flicker, humid atmospheric mist scattering cyan and amber highlights.",
-          "extraZh": "原生音效建议：密集绵密的落雨声、远方低沉的城市电子嗡鸣、脚步踩过水洼的清脆声响与合成器氛围乐。",
-          "extraEn": "Audio cues: steady rainfall, distant low urban synth hum, crisp footsteps in puddles, atmospheric Blade Runner style pad."
+          id: 'cyber_rain',
+          label: '雨夜街头',
+          keywords: ['赛博', '机器人', '雨夜', '霓虹', '未来城市', 'cyber', 'robot', 'neon'],
+          subjectZh: '一台外壳略带掉漆和使用刮痕的旧式双足机器人站在屋檐下，透明雨伞边缘不断滚落水珠，金属肩部关节随着微微抬头动作发出细小联动，镜头表面映出街对面招牌的暖黄倒影。',
+          subjectEn: 'A slightly weathered bipedal robot stands beneath a narrow awning, raindrops sliding off a clear vinyl umbrella; scuffed shoulder joints shift softly as it tilts its head, its lens catching the warm glow of a storefront sign across the street.',
+          envZh: '雨夜窄巷的咖啡馆门口，湿润柏油路面泛着零散积水，映出冷青色路灯与门内微弱的琥珀色灯光，地下排风口飘起一缕淡白水汽。',
+          envEn: 'Outside a narrow-alley cafe on a rainy night, damp asphalt puddles mirror muted cyan streetlights and warm amber window glow, with thin steam drifting up from a sidewalk grate.',
+          beatsZh: '0–3秒 中景静置，先交代雨丝落进水洼和蒸汽起伏；3–6秒 镜头慢速推近，捕捉水滴沿伞骨滑落和头灯对焦的微光；6–9秒 轻微摇向街角，留下雨夜寂静余韵。',
+          beatsEn: '0–3s calm medium shot establishing falling rain and rising vent steam; 3–6s slow push-in catching droplets beading off the umbrella rim and a subtle head tilt; 6–9s gentle pan toward the wet street corner.',
+          microZh: '雨水在金属拉丝外壳上聚成细珠缓慢下坠，伞面褶皱映出散开的光斑，空气里有明显湿润雾气感。',
+          microEn: 'Beads of rainwater slide slowly across brushed metal plating, creased vinyl umbrella refracts blurred street bokeh, damp night air hangs softly.',
+          extraZh: '同期声音：持续密集的雨打伞面声、远处微弱的车辆驶过积水声，偶有一声店内瓷杯轻响。',
+          extraEn: 'Audio: steady patter of rain on plastic umbrella, muffled distant tire hiss on wet road, faint muffled ceramic clink from inside the cafe.'
         },
         {
-          "id": "coffee_food",
-          "label": "美食饮品特写",
-          "keywords": [
-            "咖啡",
-            "手冲",
-            "茶",
-            "奶茶",
-            "可颂",
-            "面包",
-            "蛋糕",
-            "火锅",
-            "美食",
-            "拉面",
-            "coffee",
-            "tea",
-            "food"
-          ],
-          "subjectZh": "特写聚焦饮品倾倒或食材烹制的高光瞬间：丝滑液体拉出晶莹弧线，表面泛起细密气泡或油脂光泽，白色热气在逆光中袅袅升腾，极具治愈食欲感。",
-          "subjectEn": "Macro hero focus on the velvety pour or culinary centerpiece: glistening liquid arc, delicate crema/bubbles, wisps of aromatic steam rising softly in backlight.",
-          "envZh": "极简温润的实木吧台或暖调厨房操作台，器皿边缘泛起柔和镜面高光，背景自然虚化出温暖的室内光斑与绿植剪影。",
-          "envEn": "Warm minimalist wooden counter with soft specular glass highlights and creamy blurred interior lights in the background.",
-          "beatsZh": "分镜节奏：0-2秒 静谧定焦建立器皿与光影氛围；2-6秒 镜头微距慢速推进，捕捉倾倒/升腾/切开瞬间的流动纹理；6-8秒 微微减速定格最具诱惑力的成品画面。",
-          "beatsEn": "Timeline: 0-2s calm establishing close-up of vessels and light; 2-6s slow macro push-in through the peak pour and swirling textures; 6-8s gentle settle on the inviting hero shot.",
-          "microZh": "微观质感：清晰可见玻璃壁上的水珠凝结、咖啡液旋转形成的细腻旋涡、热气粒子在光束中舒缓翻卷的真实流体动态。",
-          "microEn": "Micro-details: fine condensation droplets on glass, delicate swirling fluid currents, organic steam curls drifting through sunbeams.",
-          "extraZh": "原生音效建议：清脆治愈的液体倾倒 ASMR、细微气泡滋滋声或陶瓷轻碰声，搭配慵懒原声吉他底噪。",
-          "extraEn": "Audio cues: crisp pouring ASMR, subtle effervescence or ceramic clink, warm mellow acoustic guitar backdrop."
+          id: 'coffee_food',
+          label: '手冲与饮食',
+          keywords: ['咖啡', '手冲', '茶', '奶茶', '可颂', '面包', '蛋糕', '火锅', '美食', '拉面', 'coffee', 'tea', 'food'],
+          subjectZh: '细长水流从哑光黑手冲壶嘴平稳落下，冲开深褐色咖啡粉床，膨胀出细腻气泡层；褐色茶汤顺着滤杯下沿拉成细线，滴入透明玻璃分享壶并缓缓旋开。',
+          subjectEn: 'A steady thin stream pours from a matte black gooseneck kettle into freshly ground coffee, blooming delicate bubbles across the bed; amber coffee drains cleanly into a clear glass server, swirling softly.',
+          envZh: '清晨靠窗的旧胡桃木吧台，桌面留着浅浅水渍和一角折叠的棉麻擦布；侧后方是一扇半开的百叶窗，微凉晨光斜切过杯壁。',
+          envEn: 'A quiet morning walnut counter beside a half-open window, a small damp ring and folded linen cloth resting nearby, cool morning light slanting sideways across the glass.',
+          beatsZh: '0–2秒 静止特写确立滤杯、粉床与斜射晨光；2–6秒 镜头微微靠近，盯住气泡膨胀、细线滴落和玻璃内液体翻卷；6–8秒 轻慢定格，热气在逆光里慢慢散开。',
+          beatsEn: '0–2s quiet close-up establishing dripper and angled morning light; 2–6s subtle push-in focusing on the blooming crust and steady pour; 6–8s calm hold as pale steam drifts through backlight.',
+          microZh: '玻璃壁内凝出一层薄薄水雾，桌面木纹被光线切出清晰凹凸感，热气呈不规则柔和翻卷。',
+          microEn: 'Thin condensation clouds the upper glass wall, natural wood grain catches raking light, wispy steam curls organically upward.',
+          extraZh: '同期声音：轻柔细水注入声、微微气泡滋响、壶底轻放回木垫的一声闷响，保持克制安静。',
+          extraEn: 'Audio: gentle steady pour, quiet fizzing coffee bloom, soft dull thud as the kettle rests on a cork mat.'
         },
         {
-          "id": "wuxia_eastern",
-          "label": "东方武侠古风",
-          "keywords": [
-            "侠客",
-            "剑",
-            "竹林",
-            "古风",
-            "江湖",
-            "汉服",
-            "长安",
-            "古镇",
-            "灯笼",
-            "仙侠"
-          ],
-          "subjectZh": "人物身姿挺拔飘逸，宽大衣袂与长发随风自然舒展，眉眼清峻沉静，起势、挥袖或收剑动作行云流水、充满东方力量与韵律美感。",
-          "subjectEn": "Poised Eastern martial artist with flowing silk robes and wind-swept hair, calm intense expression, graceful decisive movement steeped in cinematic elegance.",
-          "envZh": "层次分明的东方古典画卷：远山薄雾缭绕，中景翠竹或飞檐古建错落有致，前景飘落细雨或竹叶掠过镜头边缘。",
-          "envEn": "Layered classical Eastern scenery with misty distant peaks, swaying bamboo groves or tiled eaves, drifting foreground leaves and rain.",
-          "beatsZh": "分镜节奏：0-3秒 静谧蓄势，风吹衣角与细雨打叶；3-6秒 动作干脆切入，镜头流畅跟拍身法或剑光轨迹；6-9秒 回眸或收剑微慢定格，意境悠长。",
-          "beatsEn": "Timeline: 0-3s still anticipation as wind stirs silk robes; 3-6s fluid camera tracking through the crisp decisive motion; 6-9s lingering slow-motion turn with poetic stillness.",
-          "microZh": "微观质感：丝绸面料在湿气中的垂坠褶皱、雨水顺着剑脊滑落弹开的细微水花、竹叶受风摆动的自然群组动态。",
-          "microEn": "Micro-details: weighted silk drape in humid air, tiny rain droplets shattering off steel blade, organic swaying of wet bamboo leaves.",
-          "extraZh": "原生音效建议：细雨打竹叶声、衣袂破风声、金属收剑清鸣，配以空灵古琴或竹笛留白点缀。",
-          "extraEn": "Audio cues: rain pattering on bamboo, crisp fabric whoosh, clear metallic sheath ring, sparse guqin notes."
+          id: 'wuxia_eastern',
+          label: '东方古风',
+          keywords: ['侠客', '剑', '竹林', '古风', '江湖', '汉服', '长安', '古镇', '灯笼', '仙侠'],
+          subjectZh: '一名穿着微湿素白麻布长衫的侠客立于青石小径，发丝贴在颊侧，手指稳稳按住剑柄缓缓推入旧皮鞘，衣袂被穿过竹林的斜风微微吹起，收势时只侧过半张脸平静回望。',
+          subjectEn: 'A lone wanderer in slightly damp unbleached linen robes stands on a mossy flagstone path, loose strands of hair clinging to their cheek; fingers guide a steel blade smoothly back into a worn leather scabbard as wind lifts the hem, ending in a quiet glance over the shoulder.',
+          envZh: '雨雾未散的深山竹林，青灰色石阶沾着碎竹叶，远层竹影逐级淡入薄雾，前景一根湿润翠竹自然划过画面右侧。',
+          envEn: 'A misty mountain bamboo grove in light drizzle, wet stone steps scattered with fallen bamboo leaves, distant stalks fading into soft grey fog, a blurred damp stalk framing the right edge.',
+          beatsZh: '0–3秒 静止远近景交代细雨打叶和竹影晃动；3–6秒 中近景缓慢侧移，跟拍手腕收剑动作和衣角垂落；6–9秒 停留在一瞬回眸，留出安静的呼吸感。',
+          beatsEn: '0–3s still shot establishing drizzle on bamboo leaves; 3–6s gentle lateral glide tracking the sheathing motion and heavy linen drape; 6–9s brief poised pause on the backward glance.',
+          microZh: '雨水打湿肩头麻布后色泽略微变深，钢刃入鞘前有一滴水珠在剑尖短暂停留滑落。',
+          microEn: 'Dampened linen darkens softly across the shoulders while a single raindrop trembles along the blade edge before falling.',
+          extraZh: '同期声音：细密雨声敲打竹叶、布料摩擦微响、一声清脆短促的金属归鞘声，偶有远处一声风穿竹隙。',
+          extraEn: 'Audio: steady drizzle tapping bamboo leaves, soft heavy linen rustle, crisp brief ring of blade sliding into leather scabbard.'
         },
         {
-          "id": "nature_ocean",
-          "label": "自然海景风光",
-          "keywords": [
-            "海边",
-            "海浪",
-            "灯塔",
-            "雪山",
-            "森林",
-            "日落",
-            "日出",
-            "星空",
-            "悬崖",
-            "ocean",
-            "mountain",
-            "forest"
-          ],
-          "subjectZh": "宏大而细腻的自然景观动态：海浪层层翻涌拍打礁石激起雪白浪花，云层随风缓缓流转，天地光线在海面与山脊上折射出流动的鎏金光斑。",
-          "subjectEn": "Majestic dynamic landscape: rolling ocean waves crashing into white spray against cliffs, drifting clouds, liquid golden light dancing across water and ridges.",
-          "envZh": "极富纵深感的自然旷野，前景礁石或草木随风轻摇，中景主体地标巍然矗立，远景海天相接处泛起柔和霞光与空气透视。",
-          "envEn": "Expansive natural vista with wind-brushed foreground textures, iconic midground landmark, and atmospheric horizon glowing with twilight mist.",
-          "beatsZh": "分镜节奏：0-3秒 广角平稳滑移展现壮阔全景；3-7秒 镜头顺势推进或缓慢拉升，捕捉浪花炸裂或光线穿透云层的瞬间；7-10秒 沉静收尾。",
-          "beatsEn": "Timeline: 0-3s sweeping wide glide establishing scale; 3-7s steady aerial push capturing cresting waves or sunbeams breaking through clouds; 7-10s serene hold.",
-          "microZh": "微观质感：浪沫在空中短暂悬停的细碎水雾、岩壁湿润反光、远景薄雾带来的真实空气衰减与色彩过渡。",
-          "microEn": "Micro-details: fine sea spray mist suspended in backlight, glistening wet cliff rock, authentic atmospheric perspective.",
-          "extraZh": "原生音效建议：浑厚有节奏的海浪拍岸声、海风掠过耳畔的低鸣、远处几声海鸥长鸣与恢弘弦乐铺底。",
-          "extraEn": "Audio cues: deep rhythmic ocean surf, coastal wind rush, distant seagulls, expansive orchestral swell."
-        },
-        {
-          "id": "city_vlog",
-          "label": "城市Vlog与街头漫步",
-          "keywords": [
-            "vlog",
-            "街头",
-            "漫步",
-            "城市",
-            "旅行",
-            "东京",
-            "街拍",
-            "散步",
-            "city",
-            "street"
-          ],
-          "subjectZh": "主角穿着松弛感日常穿搭，在人流柔和虚化的城市街头自然前行，偶尔回头微笑、抬手整理头发或拿起相机记录路边光景，神态松弛有生活温度。",
-          "subjectEn": "A casually dressed traveler walking naturally through a softly bustling city street, glancing back with an easy smile, adjusting hair, or raising a camera to capture passing light.",
-          "envZh": "充满生活气息的街角咖啡馆、电车路口与行道树影交错，阳光穿过建筑缝隙洒在斑马线与橱窗玻璃上，营造轻盈通透的旅行纪录感。",
-          "envEn": "Lively street-corner cafes, crosswalks, and dappled tree shadows between buildings, warm sunlight grazing shopfront glass with breezy travel-film charm.",
-          "beatsZh": "分镜节奏：0-3秒 背影跟拍融入人流交代城市质感；3-6秒 侧面环绕至半身，捕捉回头微笑与风吹发丝；6-8秒 镜头轻移至街角招牌或天空留白收尾。",
-          "beatsEn": "Timeline: 0-3s rear tracking into street flow; 3-6s smooth side orbit revealing a candid smile and wind-swept hair; 6-8s gentle tilt toward sunlit signage.",
-          "microZh": "微观质感：衣服褶皱随步伐轻微晃动，路边反光玻璃映出流动人影，自然微晃呼吸感让画面宛如真实旅拍胶片。",
-          "microEn": "Micro-details: organic cloth sway with each step, passing reflections in storefront windows, subtle breathing handheld cadence.",
-          "extraZh": "原生音效建议：隐约的城市脚步声、电车/风声环境底噪，搭配轻快治愈的 Lo-fi 或原声吉他配乐。",
-          "extraEn": "Audio cues: gentle street ambience, distant chime or breeze, warm lo-fi acoustic guitar bed."
-        },
-        {
-          "id": "product_ad_video",
-          "label": "产品广告微距大片",
-          "keywords": [
-            "耳机",
-            "手机",
-            "香水",
-            "手表",
-            "礼盒",
-            "广告",
-            "产品",
-            "开箱",
-            "product",
-            "perfume",
-            "watch"
-          ],
-          "subjectZh": "核心产品悬浮或稳置于极简几何台面，高光沿倒角金属与磨砂玻璃表面缓缓流转，展现精密工艺、质感倒角与克制的高级商业张力。",
-          "subjectEn": "Hero product rising or poised on a minimalist plinth as sculpted specular highlights glide across chamfered metal and frosted glass.",
-          "envZh": "纯净深色或柔雾棚拍空间，背景以低饱和渐变衬托主体轮廓，几道受控轮廓光精确勾勒产品边缘，杜绝杂乱干扰。",
-          "envEn": "Clean moody studio set with subtle tonal gradient backdrop, controlled rim lights tracing the product silhouette with zero visual clutter.",
-          "beatsZh": "分镜节奏：0-2秒 暗场轮廓光点亮局部细节悬念；2-5秒 流畅滑轨环绕并缓慢推近展示材质；5-8秒 产品落位定格，预留品牌 Logo 落版空间。",
-          "beatsEn": "Timeline: 0-2s silhouette reveal in dramatic rim light; 2-5s silky slider orbit showcasing fine surface craft; 5-8s hero settle leaving clean space for logo.",
-          "microZh": "微观质感：清晰呈现拉丝金属纹理、精密按键接缝与柔和环境反射，每一帧都保持广告级锐利与色准。",
-          "microEn": "Micro-details: fine brushed metal grain, precision seams, soft studio reflections, commercial-grade sharpness.",
-          "extraZh": "原生音效建议：低频质感过渡音（Sub-whoosh）、清脆磁吸/开启声效与极简电子节拍。",
-          "extraEn": "Audio cues: crisp magnetic snap, refined sub-bass whoosh, minimalist electronic pulse."
-        },
-        {
-          "id": "pet_daily",
-          "label": "萌宠治愈日常",
-          "keywords": [
-            "小狗",
-            "柴犬",
-            "柯基",
-            "金毛",
-            "猫咪",
-            "小猫",
-            "宠物",
-            "遛狗",
-            "dog",
-            "puppy",
-            "kitten",
-            "pet"
-          ],
-          "subjectZh": "圆滚滚的萌宠在温暖空间里好奇歪头、轻摇尾巴或伸懒腰打哈欠，毛发蓬松柔软、眼神清澈灵动，小动作充满治愈感与真实呼吸。",
-          "subjectEn": "An adorable fluffy pet tilting its head curiously, wagging gently, or stretching lazily in warm light, expressive bright eyes and natural playful rhythm.",
-          "envZh": "铺着针织地毯与散落玩具的温馨客厅角落，柔和自然光透过纱帘洒在地板上，暖调家居氛围令人一眼放松。",
-          "envEn": "Cozy living room corner with knitted rug, scattered toys, and sheer curtains diffusing warm sunlight across wood floors.",
-          "beatsZh": "分镜节奏：0-3秒 低机位平视萌宠呆萌神态；3-6秒 动作互动（扑玩具/伸懒腰/小跑靠近镜头）；6-8秒 软萌眨眼或依偎定格收尾。",
-          "beatsEn": "Timeline: 0-3s eye-level close shot capturing curious expression; 3-6s playful trot or gentle stretch toward camera; 6-8s cozy blink and settle.",
-          "microZh": "微观质感：每一根绒毛在逆光下泛出柔和金边，湿润小鼻头与肉垫纹理细腻真实，动态轻盈不浮空。",
-          "microEn": "Micro-details: soft sunlit halo on individual fur tips, glossy nose highlight, authentic paw weight and gentle breathing.",
-          "extraZh": "原生音效建议：轻微爪垫踏地声、软萌呼噜/轻吠声与温暖轻快的尤克里里/钢琴小品。",
-          "extraEn": "Audio cues: soft paw taps, gentle purr or quiet happy puff, warm light piano or ukulele motif."
+          id: 'nature_ocean',
+          label: '自然海景风光',
+          keywords: ['海边', '海浪', '灯塔', '雪山', '森林', '日落', '日出', '星空', '悬崖', 'ocean', 'mountain', 'forest'],
+          subjectZh: '灰白相间、墙皮微有盐渍斑驳的老灯塔立在黑色玄武岩悬崖顶端，一道低长海浪推近岸边撞上礁石，炸开碎白浪沫后沿着石缝缓缓退去。',
+          subjectEn: 'A weathered white-and-grey lighthouse streaked faintly with sea salt stands atop dark basalt cliffs; a long rolling swell strikes the lower rocks, breaking into crisp white spray before draining slowly through rocky crevices.',
+          envZh: '退潮后的宽阔海岸线，低垂云层边缘被落日染出淡淡暖橘色，远处海面呈现灰蓝到深青的自然过渡。',
+          envEn: 'A wide low-tide coastline under heavy clouds rimmed softly with faded apricot sunset light, ocean shifting from pale slate blue to deep steel teal.',
+          beatsZh: '0–3秒 广角稳步推进展现悬崖与天空比例；3–7秒 浪头拍岸激起细雾，镜头顺着海风轻微拉升；7–10秒 退潮水线稳稳收尾。',
+          beatsEn: '0–3s steady wide push establishing cliff scale against sky; 3–7s wave crests and sprays as the camera rises subtly into the wind; 7–10s calm hold as white foam recedes.',
+          microZh: '湿黑礁石反射天光，海风将浪尖水雾斜向吹散，远处岬角在海雾中轮廓柔和。',
+          microEn: 'Wet black stone mirrors pale sky light, coastal gusts shear fine spray sideways, distant headlands soften in salt haze.',
+          extraZh: '同期声音：低沉有间隔的拍岸潮声、海风掠过草丛的呼呼声，远处一两声海鸥鸣叫。',
+          extraEn: 'Audio: deep rhythmic surf crashing against rock, steady wind brushing cliff grass, one or two distant gulls.'
         }
       ]
     },
-    "image": {
-      "name": "图像创作",
-      "icon": "🎨",
-      "supportsLang": true,
-      "placeholder": "例如：一只橘猫在午后阳光下伏击老鼠的瞬间",
-      "tip": "图像词库内置了多套艺术流派、摄影焦段与场景材质预设。后台每 7 天会自动补充新题材与加料词条。",
-      "examples": [
-        "一只橘猫在午后阳光下伏击小老鼠的瞬间",
-        "漂浮在云海之上的东方古风书店，暖黄灯笼亮起",
-        "极简北欧风陶瓷咖啡杯的商业静物摄影",
-        "穿着宇航服的柴犬站在火星表面遥望地球",
-        "窗边自然光下阅读的年轻女性，胶片感日系人像写真",
-        "温馨的森林树屋书店绘本插画，夜晚窗内透出琥珀色灯光",
-        "极简侘寂风原木客厅，大面积落地窗与柔和午后投影"
+
+    image: {
+      name: '图像创作',
+      supportsLang: true,
+      placeholder: '例如：一只橘猫在午后阳光下伏击小老鼠的瞬间',
+      tip: '图像提示词重在「具体物件 + 光线来向 + 景别视角 + 真实小瑕疵」。少写“绝美/高清”，出片反而更像真实作品。',
+      examples: [
+        '一只橘猫在午后阳光下伏击小老鼠的瞬间',
+        '漂浮在云海上的老木屋书店，傍晚亮起几盏暖黄纸灯',
+        '极简米白色哑光陶瓷咖啡杯，摆在有自然纹理的洞石台面上',
+        '清晨便利店门口，穿风衣的年轻人低头买一杯热豆浆',
+        '穿着旧宇航服的柴犬站在红褐色火星坡地回看地球'
       ],
-      "options": [
+      options: [
         {
-          "key": "target",
-          "label": "适配生图模型",
-          "values": [
+          key: 'target',
+          label: '目标生图模型',
+          values: [
+            { id: 'general', zh: '通用自然语言（Imagen / Gemini / 豆包）', en: '', syntax: 'prose' },
+            { id: 'mj', zh: 'Midjourney v6.1（--style raw 去油腻）', en: '--v 6.1 --style raw --stylize 150', syntax: 'mj' },
+            { id: 'jimeng', zh: '即梦 / 可灵文生图（中文语境优化）', en: '', syntax: 'prose_zh' },
+            { id: 'flux', zh: 'Flux（高密度英文白话长句）', en: '', syntax: 'prose' },
+            { id: 'sd', zh: 'Stable Diffusion / SDXL（附负面词）', en: '', syntax: 'sd' },
+            { id: 'niji', zh: 'Niji 6（二次元 / 插画专项）', en: '--niji 6 --style raw', syntax: 'mj' }
+          ]
+        },
+        {
+          key: 'style',
+          label: '艺术风格（16 种）',
+          groups: [
             {
-              "id": "general",
-              "zh": "通用自然语言（Imagen / 即梦 / Flux）",
-              "en": ""
+              label: '写实与摄影',
+              values: [
+                { id: 'doc_photo', zh: '纪实大师摄影', en: 'candid editorial documentary photograph, natural tonal range' },
+                { id: 'film_portrait', zh: '复古胶片人像（Portra 400）', en: '35mm analog photograph on Kodak Portra 400, gentle natural grain, warm skin tones' },
+                { id: 'studio_still', zh: '商业棚拍静物', en: 'clean commercial still life photography, controlled softbox reflection, true material color' },
+                { id: 'street_snap', zh: '街头纪实抓拍', en: 'unposed street photography snapshot, candid gesture, raw urban atmosphere' }
+              ]
             },
             {
-              "id": "mj",
-              "zh": "Midjourney（附 --v / --ar 参数）",
-              "en": "--v 6.1 --stylize 250"
+              label: '插画与绘画',
+              values: [
+                { id: 'anime_clean', zh: '日系动画插画', en: 'refined Japanese anime illustration, clean delicate linework, soft atmospheric shading' },
+                { id: 'ghibli_paint', zh: '吉卜力手绘背景', en: 'hand-painted gouache anime background, lush painterly foliage, warm nostalgic light' },
+                { id: 'watercolor', zh: '童话水彩绘本', en: 'storybook watercolor and colored pencil illustration on cold-press textured paper' },
+                { id: 'oil_impasto', zh: '古典厚涂油画', en: 'expressive impasto oil painting, visible bristle brushwork, muted gallery palette' },
+                { id: 'concept_art', zh: '赛博/科幻概念原画', en: 'grounded sci-fi concept art, painterly architectural detail, atmospheric haze' },
+                { id: 'minimal_flat', zh: '极简扁平杂志插画', en: 'editorial minimal flat vector illustration, restrained limited palette, tactile paper grain' },
+                { id: 'ink_sketch', zh: '黑白钢笔速写', en: 'expressive black fountain-pen ink sketch with loose cross-hatching on cream sketchbook paper' }
+              ]
             },
             {
-              "id": "sd",
-              "zh": "Stable Diffusion（强调质感与负面词）",
-              "en": "masterpiece, best quality, ultra-detailed"
+              label: '东方与国风',
+              values: [
+                { id: 'gongbi', zh: '新中式工笔重彩', en: 'modern Chinese gongbi ink-and-mineral-color painting, fine silk texture, restrained gold accents' },
+                { id: 'shuimo', zh: '水墨写意留白', en: 'minimalist Chinese sumi-e ink wash painting on raw xuan paper, generous negative space' },
+                { id: 'dunhuang', zh: '敦煌壁画矿物彩', en: 'weathered Dunhuang mural style, earthy ochre and malachite mineral pigments, aged plaster texture' }
+              ]
+            },
+            {
+              label: '立体与材质',
+              values: [
+                { id: 'soft_3d', zh: '柔和 3D 盲盒/毛绒', en: 'tactile 3D render with matte clay, felt, and soft plush micro-textures, soft studio lighting' },
+                { id: 'clay_tilt', zh: '微缩粘土移轴模型', en: 'handcrafted polymer clay miniature diorama, subtle fingerprint texture, tilt-shift lens' }
+              ]
             }
           ]
         },
         {
-          "key": "style",
-          "label": "艺术风格",
-          "values": [
+          key: 'composition',
+          label: '构图与景别（12 种）',
+          groups: [
             {
-              "id": "photo",
-              "zh": "超写实大师摄影",
-              "en": "award-winning photorealistic photography, Hasselblad medium format"
+              label: '标准景别',
+              values: [
+                { id: 'ecu', zh: '大特写（ECU）', en: 'extreme close-up isolating one crisp tactile detail' },
+                { id: 'cu', zh: '特写（CU）', en: 'intimate close-up framing the subject tightly, 85mm shallow depth of field' },
+                { id: 'mcu', zh: '近景（MCU）', en: 'medium close-up capturing expression and immediate hand/object context' },
+                { id: 'ms', zh: '中景（MS）', en: 'balanced medium shot showing full upper action within its environment' },
+                { id: 'ls', zh: '全景（LS）', en: 'full long shot placing the entire subject naturally inside the surrounding space' },
+                { id: 'els', zh: '大远景（ELS）', en: 'expansive extreme long shot emphasizing scale and open horizon' }
+              ]
             },
             {
-              "id": "anime",
-              "zh": "精致日系动画插画",
-              "en": "refined Japanese anime illustration, clean lineart, luminous cel-shading"
-            },
-            {
-              "id": "3d",
-              "zh": "柔和 3D 盲盒/毛绒渲染",
-              "en": "tactile 3D Octane render, soft clay and plush micro-textures"
-            },
-            {
-              "id": "watercolor",
-              "zh": "童话水彩绘本",
-              "en": "whimsical storybook watercolor and gouache on cold-press textured paper"
-            },
-            {
-              "id": "chinese",
-              "zh": "新中式国风工笔",
-              "en": "modern Chinese gongbi ink-and-color illustration with subtle gold leaf"
-            },
-            {
-              "id": "oil",
-              "zh": "古典厚涂油画",
-              "en": "expressive impasto oil painting, rich visible brushwork, museum lighting"
+              label: '视角与构图',
+              values: [
+                { id: 'low_angle', zh: '低角度仰拍', en: 'low-angle upward perspective adding quiet presence and foreground ground line' },
+                { id: 'high_angle', zh: '高角度俯拍', en: 'elevated high-angle downward view revealing floor layout and context' },
+                { id: 'flat_lay', zh: '俯拍平铺（Flat-lay）', en: 'strict 90-degree overhead flat-lay arrangement with clean breathing space' },
+                { id: 'ots', zh: '过肩视角（OTS）', en: 'over-the-shoulder candid framing using a soft foreground shoulder to pull focus' },
+                { id: 'rule3', zh: '三分法引导线', en: 'off-center rule-of-thirds composition with natural leading lines' },
+                { id: 'sym', zh: '居中对称美学', en: 'calm centered symmetrical composition with aligned vertical lines' }
+              ]
             }
           ]
         },
         {
-          "key": "composition",
-          "label": "构图与景别",
-          "values": [
-            {
-              "id": "closeup",
-              "zh": "电影特写 / 浅景深",
-              "en": "intimate close-up, 85mm f/1.4 shallow depth of field, creamy bokeh"
-            },
-            {
-              "id": "rule3",
-              "zh": "三分法动态中景",
-              "en": "dynamic medium shot using rule of thirds, crisp foreground framing"
-            },
-            {
-              "id": "wide",
-              "zh": "史诗广角全景",
-              "en": "sweeping 24mm wide-angle shot showcasing dramatic environmental scale"
-            },
-            {
-              "id": "topdown",
-              "zh": "俯拍平铺商业构图",
-              "en": "clean overhead flat-lay composition with intentional negative space"
-            },
-            {
-              "id": "sym",
-              "zh": "建筑美学居中对称",
-              "en": "Wes Anderson style centered symmetrical framing, crisp architectural lines"
-            }
-          ]
-        },
-        {
-          "key": "ratio",
-          "label": "画幅比例",
-          "values": [
-            {
-              "id": "16:9",
-              "zh": "16:9 横屏壁纸/封面",
-              "en": "--ar 16:9"
-            },
-            {
-              "id": "3:4",
-              "zh": "3:4 小红书/竖版海报",
-              "en": "--ar 3:4"
-            },
-            {
-              "id": "9:16",
-              "zh": "9:16 手机全屏壁纸",
-              "en": "--ar 9:16"
-            },
-            {
-              "id": "1:1",
-              "zh": "1:1 方形头像/主图",
-              "en": "--ar 1:1"
-            }
+          key: 'ratio',
+          label: '画幅比例',
+          values: [
+            { id: '3:4', zh: '3:4 小红书 / 竖版图文', en: '--ar 3:4' },
+            { id: '4:5', zh: '4:5 社交人像 / 海报', en: '--ar 4:5' },
+            { id: '16:9', zh: '16:9 横屏壁纸 / 封面', en: '--ar 16:9' },
+            { id: '9:16', zh: '9:16 手机全屏竖图', en: '--ar 9:16' },
+            { id: '1:1', zh: '1:1 方形主图 / 头像', en: '--ar 1:1' }
           ]
         }
       ],
-      "boosters": [
-        {
-          "id": "tyndall",
-          "zh": "丁达尔光束",
-          "en": "volumetric Tyndall sunbeams"
-        },
-        {
-          "id": "rim",
-          "zh": "精致边缘轮廓光",
-          "en": "crisp backlit rim light separating subject from background"
-        },
-        {
-          "id": "film",
-          "zh": "柔和胶片颗粒",
-          "en": "subtle Kodak Portra 400 film grain and natural color latitude"
-        },
-        {
-          "id": "macro",
-          "zh": "极致微距纹理",
-          "en": "hyper-detailed micro-textures, tactile surfaces"
-        },
-        {
-          "id": "clean",
-          "zh": "极简干净构图",
-          "en": "uncluttered minimalist composition with breathing room"
-        },
-        {
-          "id": "glass",
-          "zh": "通透玻璃折射质感",
-          "en": "crisp glass caustics and realistic optical reflections"
-        },
-        {
-          "id": "film_grain",
-          "zh": "真实胶片颗粒与暗角",
-          "en": "subtle analog film grain, organic lens vignette"
-        },
-        {
-          "id": "soft_pastel",
-          "zh": "柔和低饱和莫兰迪色",
-          "en": "harmonious muted pastel color palette"
-        },
-        {
-          "id": "tactile_paper",
-          "zh": "手绘纸纹/笔触肌理",
-          "en": "tactile watercolor paper grain, expressive brushwork"
-        },
-        {
-          "id": "text_safe",
-          "zh": "避免乱码文字水印",
-          "en": "clean image, no garbled text, no watermark"
-        }
+      boosterGroups: [
+        { id: 'light', label: '光影与氛围' },
+        { id: 'texture', label: '材质与镜头' },
+        { id: 'framing', label: '构图与约束' }
       ],
-      "scenePacks": [
+      boosters: [
+        { id: 'window_light', group: 'light', zh: '斜射窗口自然光', en: 'directional angled natural window light casting soft shadows' },
+        { id: 'rim', group: 'light', zh: '克制逆光轮廓', en: 'subtle backlit rim outlining hair and edges' },
+        { id: 'tyndall', group: 'light', zh: '柔和丁达尔光束', en: 'faint soft sunbeams cutting through light dust' },
+        { id: 'golden_cool', group: 'light', zh: '低饱和冷暖色温', en: 'muted warm highlights balanced with cool neutral shadows' },
+        { id: 'film_grain', group: 'texture', zh: '细微胶片颗粒', en: 'fine natural 35mm film grain, gentle highlight roll-off' },
+        { id: 'imperfect', group: 'texture', zh: '生活磨损小瑕疵', en: 'authentic surface scuffs, tiny creases, non-sterile lived-in realism' },
+        { id: 'macro_tex', group: 'texture', zh: '真实肌理与反光', en: 'physically accurate matte/gloss roughness and tactile grain' },
+        { id: 'depth_blur', group: 'texture', zh: '自然浅景深虚化', en: 'natural lens bokeh separating midground subject cleanly' },
+        { id: 'negative_space', group: 'framing', zh: '大面积留白便排版', en: 'generous quiet negative space suitable for editorial text layout' },
+        { id: 'foreground', group: 'framing', zh: '虚化前景层次', en: 'soft out-of-focus foreground element framing depth' },
+        { id: 'no_text', group: 'framing', zh: '画面严禁文字水印', en: 'no text, no watermark, no logos' },
+        { id: 'true_hands', group: 'framing', zh: '人物手部自然比例', en: 'natural hand anatomy and relaxed believable posture' }
+      ],
+      scenePacks: [
         {
-          "id": "img_cat_mouse",
-          "label": "橘猫伏击",
-          "keywords": [
-            "橘猫",
-            "猫",
-            "老鼠",
-            "cat",
-            "mouse"
-          ],
-          "requireAllGroups": [
-            [
-              "猫",
-              "橘猫",
-              "cat"
-            ],
-            [
-              "鼠",
-              "老鼠",
-              "mouse"
-            ]
-          ],
-          "subjectZh": "画面核心是一只毛色明亮、根根分明的橘猫正压低身体扑向机灵的小老鼠，琥珀色双瞳聚精会神、胡须微张、前爪微抬定格在最具戏剧张力的瞬间。",
-          "subjectEn": "Hero subject: a luminous ginger tabby cat crouched mid-pounce toward a nimble little mouse, crisp individual fur strands, glowing amber eyes, tense whiskers frozen at peak tension.",
-          "envZh": "背景是温润的老木屋地面与自然光柱，前景虚化的家具边缘带来偷拍般的临场纵深感。",
-          "envEn": "Set against warm rustic wooden floorboards bathed in sunbeams, softly blurred foreground furniture framing the candid moment.",
-          "beatsZh": "视觉焦点锁定在橘猫锐利眼神与前爪的动态张力线上，留白恰到好处。",
-          "beatsEn": "Focal tension aligned along the cat gaze and outstretched paws with clean visual breathing room.",
-          "microZh": "微观材质：每一根逆光橘白背毛清晰可辨，木地板纹理细腻自然，悬浮尘埃在光束中微微发光。",
-          "microEn": "Micro-details: sunlit individual fur strands, tactile wood grain, delicate glowing dust motes.",
-          "extraZh": "模糊、低分辨率、畸形肢体、多余爪子、面部崩坏、过曝死白、水印文字、廉价塑料感",
-          "extraEn": "blurry, lowres, deformed anatomy, extra paws, distorted face, blown highlights, watermark, cheap plastic look"
+          id: 'img_cat_mouse',
+          label: '橘猫伏击',
+          keywords: ['橘猫', '猫', '老鼠', 'cat', 'mouse'],
+          requireAllGroups: [['猫', '橘猫', 'cat'], ['鼠', '老鼠', 'mouse']],
+          subjectZh: '一只略微圆润的橘白家猫伏低身体贴住旧木地板，琥珀色瞳孔聚拢锁住前方墙根，胡须前张、右前爪微微离地，停在即将扑出的那一瞬；几尺外一只灰褐色小鼠贴着踢脚线短暂停步。',
+          subjectEn: 'A slightly round ginger-and-white tabby cat crouches flat on worn floorboards, amber eyes locked ahead, whiskers spread, right front paw hovering just before a pounce; a tiny grey-brown mouse freezes briefly along the baseboard.',
+          envZh: '老式厨房一角，松木地板带着细浅划痕与哑光油渍，墙角斜倚旧陶罐；前景边缘有虚化的木椅腿拉出偷拍般的纵深。',
+          envEn: 'A quiet rustic kitchen corner with lightly scratched pine floorboards and an old ceramic jar against the wall; a blurred chair leg edges the foreground.',
+          beatsZh: '视点压低到与猫眼齐平，利用地板木纹引导视线落到前爪与老鼠之间的空隙。',
+          beatsEn: 'Eye-level floor perspective using plank lines to lead directly across the tension gap between paws and mouse.',
+          microZh: '背毛边沿在斜光里透出清晰细毛，浮尘落在光束里，地板缝隙保留自然阴影。',
+          microEn: 'Stray fur catches raking window light, faint dust lingers in the air, authentic seam shadows between planks.',
+          extraZh: '模糊、畸形肢体、多余爪子、面部扭曲、塑料毛发、过饱和荧光色、文字水印',
+          extraEn: 'blurry, extra paws, deformed anatomy, plastic fur, oversaturated neon, garbled text, watermark'
         },
         {
-          "id": "img_product",
-          "label": "商业静物产品",
-          "keywords": [
-            "陶瓷",
-            "咖啡杯",
-            "耳机",
-            "护肤品",
-            "香水",
-            "产品",
-            "静物",
-            "商业",
-            "杯子",
-            "瓶子"
-          ],
-          "subjectZh": "产品主体线条利落、比例精准，哑光釉面或磨砂金属肌理真实细腻，表面呈现柔和连贯的高光渐变，散发高级工业设计美感。",
-          "subjectEn": "Hero product with crisp industrial silhouette, authentic matte ceramic or brushed metal micro-texture, smooth controlled specular roll-off.",
-          "envZh": "陈列在温润石材或浅色亚麻台面上，搭配极简几何光影投射与一两件克制的氛围道具，背景干净高级。",
-          "envEn": "Staged on travertine stone or warm linen plinth with sculptural soft shadows and minimalist negative space.",
-          "beatsZh": "商业广告级居中或黄金分割构图，四周留出充足排版呼吸空间。",
-          "beatsEn": "Commercial editorial framing with balanced negative space suitable for hero banner layout.",
-          "microZh": "棚拍级柔光箱反射边界干净利落，无杂乱环境倒影，色彩还原精准。",
-          "microEn": "Clean studio softbox reflections, zero distracting artifacts, color-accurate commercial finish.",
-          "extraZh": "杂乱背景、廉价塑料反光、变形文字Logo、过曝死白、低清晰度、多余杂物",
-          "extraEn": "cluttered background, cheap plastic sheen, garbled logo text, blown highlights, lowres, distracting props"
+          id: 'img_product',
+          label: '商业静物产品',
+          keywords: ['陶瓷', '咖啡杯', '耳机', '护肤品', '香水', '产品', '静物', '商业', '杯子', '瓶子'],
+          subjectZh: '主体器物比例利落，哑光釉面或磨砂金属表面带有细微颗粒肌理，高光柔和过渡而非死白反射。',
+          subjectEn: 'Hero object with clean balanced proportions, authentic matte glaze or fine brushed metal texture, soft controlled specular roll-off.',
+          envZh: '摆在带天然气孔的浅米洞石或微皱亚麻布上，旁边只放一件克制配角（例如干枝或小勺），背景墙面留出大片干净呼吸感。',
+          envEn: 'Placed on porous pale travertine stone or softly creased linen with one minimal companion prop and generous uncluttered wall space.',
+          beatsZh: '自然侧窗光投下边缘略柔的斜影，保留上方或一侧空间方便排版。',
+          beatsEn: 'Soft directional window light casting a gentle angled shadow, leaving clean space along the top or side for typography.',
+          microZh: '可见细腻釉面凹凸与真实接触阴影，无多余棚拍廉价倒影。',
+          microEn: 'Fine glaze micro-relief and accurate soft contact shadows where base meets stone.',
+          extraZh: '廉价塑料反光、杂乱道具、变形Logo文字、过曝死白、色彩失真、水印',
+          extraEn: 'cheap plastic sheen, cluttered props, garbled logo text, blown highlights, muddy shadows, watermark'
         },
         {
-          "id": "img_fantasy_arch",
-          "label": "奇幻东方建筑",
-          "keywords": [
-            "书店",
-            "云海",
-            "灯笼",
-            "古风",
-            "城堡",
-            "悬浮",
-            "建筑",
-            "古镇",
-            "神殿"
-          ],
-          "subjectZh": "宏伟而精致的奇幻建筑群错落悬浮或依山而建，雕花木窗、青瓦飞檐与暖黄灯笼交相辉映，细节丰富到经得起放大端详。",
-          "subjectEn": "Intricate fantastical architecture with carved timber lattice, sweeping tiled eaves, and glowing warm lanterns cascading in rich layered detail.",
-          "envZh": "四周翻涌着绵密云海与柔和霞光，远景群山若隐若现，冷暖对比勾勒出梦幻史诗般的空气透视。",
-          "envEn": "Surrounded by billowing sea of clouds and warm twilight glow, distant misty peaks creating dreamy atmospheric depth.",
-          "beatsZh": "低角度广角仰拍或史诗全景视角，利用前景云雾或小人物剪影衬托建筑的惊人尺度。",
-          "beatsEn": "Epic wide-angle perspective using drifting clouds and tiny scale figures to amplify monumental grandeur.",
-          "microZh": "灯笼暖光在木质屋檐与雾气中自然散射，青瓦纹理与飘动流苏纤毫毕现。",
-          "microEn": "Warm lantern glow scattering through mist and eaves, fine roof tiles and subtle floating particles.",
-          "extraZh": "现代电线杆、违和现代元素、建筑透视歪斜、糊成一团、水印、过饱和荧光色",
-          "extraEn": "modern power lines, warped architectural perspective, muddy details, watermark, oversaturated neon"
+          id: 'img_fantasy_arch',
+          label: '东方奇幻建筑',
+          keywords: ['书店', '云海', '灯笼', '古风', '城堡', '悬浮', '建筑', '古镇', '神殿'],
+          subjectZh: '一座结构扎实的旧木构楼阁依悬崖或云层错落而建，风化青瓦、雕花格栅窗与几盏微微发黄的纸灯笼错落排布，木柱和石阶交界处有真实衔接痕迹。',
+          subjectEn: 'A grounded timber pavilion built across layered cloud-wrapped stone ledges, weathered grey tiles, carved lattice windows, and a handful of warm amber paper lanterns tucked under deep eaves.',
+          envZh: '傍晚蓝灰色天幕下翻涌着低沉云海，远峰只露淡墨般轮廓，冷空气衬托窗内透出的微小暖光。',
+          envEn: 'Billowing dusk clouds beneath a cool slate-blue sky, distant peaks fading softly into mist, tiny warm window light glowing against cool twilight air.',
+          beatsZh: '用近处松枝或云层边缘作遮挡前景，衬托木屋与石阶的真实尺度。',
+          beatsEn: 'Framed past a soft edge of drifting cloud or pine branch to ground monumental architectural scale.',
+          microZh: '纸灯笼光晕温柔晕染到湿木檐下，瓦片边缘保留岁月苔痕与细微起伏。',
+          microEn: 'Lantern light diffuses gently beneath damp eaves, faint lichen and uneven wear visible across roof tiles.',
+          extraZh: '现代电线杆、歪斜透视、糊成一团的窗户、荧光塑料色、文字水印',
+          extraEn: 'modern power lines, warped perspective, melted window grids, neon oversaturation, watermark'
         },
         {
-          "id": "portrait_editorial",
-          "label": "电影感人像写真",
-          "keywords": [
-            "人像",
-            "写真",
-            "女性",
-            "女生",
-            "男生",
-            "少年",
-            "少女",
-            "肖像",
-            "portrait",
-            "woman",
-            "man"
-          ],
-          "subjectZh": "人物表情自然克制、眼神里有情绪故事感，发丝随微风轻扬，服饰材质（棉麻/针织/风衣）层次分明，保留真实肌肤纹理而非过度磨皮。",
-          "subjectEn": "Natural, evocative portrait expression with storytelling eyes, wind-touched hair strands, tactile fabric folds, and authentic skin texture without plastic smoothing.",
-          "envZh": "窗边柔光、老街咖啡馆或傍晚海边等真实生活场景，背景温和虚化成奶油色散景，人物轮廓与环境自然融合。",
-          "envEn": "Intimate real-world setting such as a sunlit window, quiet cafe, or dusk shoreline melting into creamy natural bokeh.",
-          "beatsZh": "半身或近景三分法构图，视觉重心落在人物眼睛，适度留白增强杂志封面般的呼吸感。",
-          "beatsEn": "Rule-of-thirds medium close-up focused sharply on the eyes with breathing negative space.",
-          "microZh": "微观质感：清晰可见睫毛、瞳孔高光、皮肤细微绒毛与衣料织纹，色彩偏向温润胶片肤色。",
-          "microEn": "Micro-details: crisp catchlights in eyes, fine eyelashes, delicate knit fibers, warm lifelike film skin tones.",
-          "extraZh": "塑料假脸、过度磨皮、畸形手指、斜视、多余肢体、杂乱文字水印、过曝死白",
-          "extraEn": "plastic skin, over-smoothed face, deformed hands, crossed eyes, extra limbs, garbled text, watermark"
+          id: 'img_street_portrait',
+          label: '街角人像抓拍',
+          keywords: ['便利店', '年轻人', '女孩', '少年', '男孩', '人像', '风衣', '豆浆', '街头', '穿搭', '女孩'],
+          subjectZh: '穿微皱卡其色长风衣的年轻人站在玻璃门旁，低头微微哈气接过热饮纸杯，神态自然放松而非对着镜头摆拍；肩头挎着一只略旧的帆布托特包。',
+          subjectEn: 'A young person in a lightly creased khaki trench coat stands beside a glass storefront door, head tilted naturally as they hold a warm paper cup, unposed relaxed posture, worn canvas tote slung over one shoulder.',
+          envZh: '清晨七点的城市街角便利店门口，玻璃门内亮着暖白日光灯，人行道砖缝带着昨夜未干的浅色水痕，远处停着一辆略虚化的通勤自行车。',
+          envEn: 'Outside a quiet corner convenience store at 7 a.m., pale fluorescent warmth inside the glass door, damp sidewalk seam lines from overnight rain, a blurred commuter bike parked down the block.',
+          beatsZh: '平视纪实抓拍距离，像路人隔着几步自然按下快门。',
+          beatsEn: 'Natural eye-level candid framing captured from a comfortable pedestrian distance.',
+          microZh: '保留真实皮肤纹理与碎发细节，玻璃上重叠轻微街道倒影。',
+          microEn: 'Honest skin texture, stray hairs catching morning air, subtle street reflections layered across the shop glass.',
+          extraZh: '网红假面磨皮、僵硬摆拍、畸形手指、乱码招牌文字、过分美颜塑料感',
+          extraEn: 'airbrushed plastic skin, stiff pose, extra fingers, garbled signage text, overly smoothed beauty filter'
         },
         {
-          "id": "storybook_illus",
-          "label": "治愈系插画与绘本",
-          "keywords": [
-            "插画",
-            "绘本",
-            "树屋",
-            "童话",
-            "手绘",
-            "水彩",
-            "二次元",
-            "动漫",
-            "illustration",
-            "anime",
-            "watercolor"
-          ],
-          "subjectZh": "画面充满温柔的童话叙事感，角色或建筑造型圆润富有手绘灵气，细节处隐藏着小猫、书本、暖灯等趣味小彩蛋。",
-          "subjectEn": "Whimsical, heartwarming storybook composition with charming hand-drawn silhouettes and delightful hidden narrative details.",
-          "envZh": "层叠的植物、柔和云朵与暖黄室内灯光形成冷暖对比，整体光线像晚安故事般让人安心。",
-          "envEn": "Layered foliage, gentle skies, and glowing amber windows balancing cool twilight shadows with comforting warmth.",
-          "beatsZh": "中远景叙事构图，用前景枝叶或灯串自然框住主体，引导视线层层深入画面内部。",
-          "beatsEn": "Inviting narrative framing using foreground branches or warm fairy lights to lead the eye inward.",
-          "microZh": "材质工艺：保留水彩晕染边缘、彩色铅笔笔触与细腻冷压纸张肌理，避免生硬数码渐变。",
-          "microEn": "Medium craft: visible watercolor blooms, soft colored-pencil texture, authentic cold-press paper tooth.",
-          "extraZh": "生硬3D感、脏污杂色、透视崩坏、多余线条、签名水印、低分辨率锯齿",
-          "extraEn": "harsh CGI look, muddy colors, broken perspective, messy artifacts, signature, watermark, jagged edges"
+          id: 'img_scifi_pet',
+          label: '科幻趣味宠物',
+          keywords: ['宇航服', '柴犬', '火星', '太空', '月球', '星球', 'astronaut', 'mars'],
+          subjectZh: '一只表情认真略带憨气的柴犬穿着略显宽大、膝肘处沾有红褐色星尘的旧式宇航服，头盔面罩微微反光，站在碎石坡地上侧头望向远空。',
+          subjectEn: 'An earnest slightly goofy Shiba Inu wearing a bulky weathered spacesuit dusted with reddish soil at the knees and cuffs, visor carrying a faint soft reflection, standing on a rocky slope looking toward the horizon.',
+          envZh: '粗粝真实的红褐色火星丘陵与散落风化岩块，漆黑天幕边缘挂着一颗很小却清晰的淡蓝色地球。',
+          envEn: 'Rough rust-colored Martian terrain strewn with wind-carved rocks, a small crisp pale-blue Earth suspended near the horizon in a dark clear sky.',
+          beatsZh: '低角度微微仰拍，让小狗轮廓与远处地平线形成寂静又可爱的尺度反差。',
+          beatsEn: 'Subtle low angle placing the small dog silhouette against a vast quiet horizon for gentle humor and scale.',
+          microZh: '宇航服帆布褶皱与拉链扣件纹理清晰，面罩边缘映出火星地面橘灰反光。',
+          microEn: 'Realistic creased suit fabric, dusty seams and latches, subtle orange terrain bounce across the curved visor.',
+          extraZh: '多余四肢、卡通塑料光泽、错位头盔结构、背景文字、低清糊边',
+          extraEn: 'extra limbs, cheap glossy cartoon plastic, broken helmet geometry, text, blurry edges'
         },
         {
-          "id": "minimal_interior",
-          "label": "极简室内与建筑空间",
-          "keywords": [
-            "室内",
-            "客厅",
-            "卧室",
-            "书房",
-            "建筑",
-            "侘寂",
-            "原木",
-            "装修",
-            "空间",
-            "interior",
-            "architecture",
-            "room"
-          ],
-          "subjectZh": "空间布局克制通透，以微水泥、浅色原木、亚麻布艺与低矮家具营造静谧呼吸感，一件造型优雅的单椅或陶罐成为视觉锚点。",
-          "subjectEn": "Calm, pared-back architectural space combining lime plaster, pale oak, raw linen, and low-profile furniture anchored by a sculptural ceramic vessel.",
-          "envZh": "大面积落地窗引入斜射自然日光，百叶窗或绿植在墙面与地板投下清晰柔和的几何光影，时间氛围安静治愈。",
-          "envEn": "Expansive window flooding the room with angled daylight, casting soft geometric leaf shadows across textured walls and timber floors.",
-          "beatsZh": "水平线严格对齐的建筑平视或微广角构图，线条挺括利落，突出空间比例与纵深。",
-          "beatsEn": "Crisp level architectural perspective with clean verticals emphasizing proportion and quiet depth.",
-          "microZh": "微观质感：精准还原木纹结疤、哑光墙面颗粒、亚麻褶皱与陶瓷釉面的温润反光。",
-          "microEn": "Micro-details: natural oak knots, matte mineral plaster texture, soft linen weave, subtle satin ceramic glaze.",
-          "extraZh": "畸变广角、歪斜墙体、杂乱电线、廉价塑料家具、过度饱和色彩、水印文字",
-          "extraEn": "distorted wide-angle, tilted walls, messy cables, cheap plastic furniture, oversaturated colors, watermark"
-        },
-        {
-          "id": "guochao_poster",
-          "label": "国潮/电商海报视觉",
-          "keywords": [
-            "海报",
-            "封面",
-            "国潮",
-            "国风",
-            "主视觉",
-            "包装",
-            "电商",
-            "KV",
-            "poster",
-            "banner",
-            "cover"
-          ],
-          "subjectZh": "主视觉焦点高度集中，主体与装饰元素层级清晰，配色考究且具有强烈识别度，顶部或侧边预留干净排版留白区。",
-          "subjectEn": "High-impact key visual with unmistakable focal hierarchy, refined accent motifs, and deliberate clean negative space reserved for typography.",
-          "envZh": "运用祥云、波纹、渐变光晕或极简展台营造高级主题氛围，既抓眼球又不喧宾夺主。",
-          "envEn": "Elevated thematic backdrop featuring stylized waves, subtle glow gradients, or sculpted plinths that frame without overpowering.",
-          "beatsZh": "强视觉对比与清晰三分/中心构图，保证缩略图小尺寸浏览时依然一眼看清核心主体。",
-          "beatsEn": "Bold tonal contrast and clear central or asymmetric layout readable even at thumbnail scale.",
-          "microZh": "材质工艺：细腻烫金光泽、宣纸暗纹或精致哑光漆面质感，层次饱满利落。",
-          "microEn": "Craft finishes: delicate foil shimmer, subtle paper embossing, crisp satin lacquer layers.",
-          "extraZh": "乱码文字、拼写错误、主体拥挤、脏灰配色、低质贴图、模糊边缘",
-          "extraEn": "garbled text, typos, cluttered focal area, muddy palette, low-res textures, blurry edges"
+          id: 'img_landscape_calm',
+          label: '清晨山野风光',
+          keywords: ['山', '湖', '森林', '草原', '雪山', '海边', '晨雾', '公路', '日出', '日落'],
+          subjectZh: '一条微弯的石子乡间小径穿过挂着晨露的矮草坡，远方山脊轮廓一层层浸在浅灰蓝色的谷雾里，太阳刚越过东侧山口在草尖洒下薄薄一层暖光。',
+          subjectEn: 'A narrow gravel track curving gently across dew-damp meadow grass, layered mountain ridges resting in pale blue-grey valley fog as early sunlight brushes just the tips of the grass.',
+          envZh: '空气通透微凉，没有刻意加浓的彩虹滤镜，保留自然真实的灰调天空与低饱和草木绿色。',
+          envEn: 'Crisp cool morning air without artificial HDR saturation, honest pale sky tones and understated olive-green foliage.',
+          beatsZh: '前景碎石小路作自然引导线，把视线平静引向远山雾带。',
+          beatsEn: 'Gravel track leads the eye smoothly from lower foreground into quiet misty ridges.',
+          microZh: '草叶与碎石表面带着细微潮气，远处树线受空气散射自然变淡。',
+          microEn: 'Fine damp sheen on blades and pebbles, authentic atmospheric fade across distant tree lines.',
+          extraZh: '过度HDR、荧光绿草坪、死白天空、假云朵、水印',
+          extraEn: 'over-processed HDR, neon green grass, clipped white sky, artificial clouds, watermark'
         }
       ]
     },
-    "marketing": {
-      "name": "营销推广方案",
-      "icon": "📣",
-      "supportsLang": false,
-      "placeholder": "例如：一款主打零糖低卡的桂花乌龙气泡茶，想在夏季做新品推广",
-      "tip": "内置了食品饮料、数码家电、线下门店、效率工具等行业营销词库。后台每 7 天自动扩充更多细分行业营销模板与转化钩子。",
-      "examples": [
-        "一款主打零糖低卡的桂花乌龙气泡茶，想在夏季做新品推广",
-        "面向独居年轻人的静音桌面迷你咖啡机，定价 299 元",
-        "社区精品烘焙店周末推出手工可颂买一送一活动",
-        "一款帮助大学生整理期末复习笔记的轻量效率工具",
-        "面向熬夜上班族的温和修护精华液，小红书种草图文",
-        "春季通勤显瘦风衣新品上市，抖音短视频脚本与卖点拆解",
-        "面向 3-8 岁家庭的趣味思维启蒙课，公众号转化推文"
+
+    marketing: {
+      name: '文案推荐',
+      supportsLang: false,
+      placeholder: '例如：一款主打零糖低卡的桂花乌龙气泡茶，想在夏季做新品推广',
+      dailyPlaceholder: '例如：周五下班提前十分钟走到地铁口，买到了一杯刚出炉的烤红薯',
+      tip: '好文案不靠喊“谁懂啊”“绝绝子”。给具体时间、小物件和真实动作，让 AI 学着留白，就能明显去 AI 味。',
+      dailyTip: '日常推文的关键是「像真人随手发」，少用排比句，结尾不要强行升华大道理。填入人设越具体，语气越自然。',
+      examples: [
+        '一款主打零糖低卡的桂花乌龙气泡茶，想在夏季做新品推广',
+        '面向独居年轻人的静音桌面迷你咖啡机，定价 299 元',
+        '社区烘焙店周末推出手工可颂买一送一活动',
+        '帮大学生整理期末笔记的轻量效率工具，免费试用'
       ],
-      "options": [
+      dailyExamples: [
+        '周五下班提前十分钟走到地铁口，买到了一杯热乎的烤红薯',
+        '家里那只橘猫把我的耳机藏进鞋柜，找了二十分钟才发现',
+        '下雨天窝在阳台上听雨，结果咖啡凉了一半才想起来喝',
+        '三十岁以后发现，晚饭少吃两口比喝十杯养生茶都管用'
+      ],
+      options: [
         {
-          "key": "platform",
-          "label": "投放渠道",
-          "values": [
-            {
-              "id": "xhs",
-              "zh": "小红书种草图文"
-            },
-            {
-              "id": "douyin",
-              "zh": "抖音 / 视频号短视频脚本"
-            },
-            {
-              "id": "wechat",
-              "zh": "微信公众号深度推文"
-            },
-            {
-              "id": "landing",
-              "zh": "高转化产品详情/落地页"
-            },
-            {
-              "id": "moments",
-              "zh": "朋友圈 / 社群私域转化文案"
-            }
+          key: 'platform',
+          label: '投放渠道',
+          values: [
+            { id: 'xhs', zh: '小红书图文' },
+            { id: 'douyin', zh: '抖音 / 视频号短视频口播' },
+            { id: 'wechat', zh: '微信公众号推文' },
+            { id: 'moments', zh: '朋友圈 / 社群私域' },
+            { id: 'landing', zh: '产品详情 / 落地页' }
           ]
         },
         {
-          "key": "audience",
-          "label": "目标受众",
-          "values": [
-            {
-              "id": "young_pro",
-              "zh": "22-35岁一二线职场青年"
-            },
-            {
-              "id": "genz",
-              "zh": "18-24岁大学生与Z世代"
-            },
-            {
-              "id": "family",
-              "zh": "注重品质的精致家庭/宝妈"
-            },
-            {
-              "id": "lifestyle",
-              "zh": "追求效率与审美的城市新中产"
-            }
+          key: 'audience',
+          label: '目标受众',
+          values: [
+            { id: 'young_pro', zh: '22–35 岁职场青年' },
+            { id: 'genz', zh: '18–24 岁大学生与年轻人' },
+            { id: 'family', zh: '注重品质的家庭/父母' },
+            { id: 'lifestyle', zh: '讲究实用审美的城市白领' }
           ]
         },
         {
-          "key": "goal",
-          "label": "核心目标",
-          "values": [
-            {
-              "id": "viral",
-              "zh": "引爆种草与收藏转发"
-            },
-            {
-              "id": "convert",
-              "zh": "促进点击下单与限时转化"
-            },
-            {
-              "id": "brand",
-              "zh": "建立差异化品牌记忆点"
-            },
-            {
-              "id": "lead",
-              "zh": "引导私域加微/到店核销"
-            }
+          key: 'goal',
+          label: '核心目标',
+          values: [
+            { id: 'viral', zh: '自然种草与收藏分享' },
+            { id: 'convert', zh: '促进点击下单与转化' },
+            { id: 'brand', zh: '记住品牌特点与口吻' },
+            { id: 'lead', zh: '引导加微 / 到店核销' }
           ]
         },
         {
-          "key": "tone",
-          "label": "表达调性",
-          "values": [
-            {
-              "id": "authentic",
-              "zh": "真实朋友安利口吻，拒绝硬广感"
-            },
-            {
-              "id": "hook",
-              "zh": "强冲突痛点开篇 + 爽感反转"
-            },
-            {
-              "id": "premium",
-              "zh": "克制高级、有生活仪式感"
-            },
-            {
-              "id": "data",
-              "zh": "硬核对比测评 + 逻辑说服"
-            }
+          key: 'tone',
+          label: '表达调性',
+          values: [
+            { id: 'authentic', zh: '熟人真实安利，不硬吹' },
+            { id: 'restrained', zh: '克制平实，讲具体细节' },
+            { id: 'contrast', zh: '痛点切入，前后对比清晰' },
+            { id: 'data', zh: '客观测评，用数字说话' }
           ]
         }
       ],
-      "boosters": [
+      dailyOptions: [
         {
-          "id": "ab_titles",
-          "zh": "生成 5 个 A/B 测试标题"
+          key: 'persona',
+          label: '人物设定（人设）',
+          values: [
+            { id: 'gentle', zh: '克制温柔的生活记录者' },
+            { id: 'worker', zh: '冷幽默自嘲打工人' },
+            { id: 'cat', zh: '嘴硬心软猫奴' },
+            { id: 'minimal', zh: '极简审美日常控' },
+            { id: 'curious', zh: '爱观察细节的科普博主' },
+            { id: 'traveler', zh: '随性松弛的出行者' },
+            { id: 'custom', zh: '使用下方自定义人设' }
+          ]
         },
         {
-          "id": "comments",
-          "zh": "附评论区置顶互动话术"
+          key: 'topic',
+          label: '推文主题',
+          values: [
+            { id: 'daily', zh: '日常碎碎念 / 小事记录' },
+            { id: 'mood', zh: '当下心情随笔' },
+            { id: 'photo', zh: '随手拍配文（短小留白）' },
+            { id: 'rant', zh: '轻度吐槽 / 反差搞笑' },
+            { id: 'view', zh: '一个微小观点分享' },
+            { id: 'greet', zh: '早安 / 晚安短句' }
+          ]
         },
         {
-          "id": "visual",
-          "zh": "附封面图与配图拍摄建议"
+          key: 'channel',
+          label: '发布平台',
+          values: [
+            { id: 'moments', zh: '微信朋友圈' },
+            { id: 'xhs', zh: '小红书图文' },
+            { id: 'jike', zh: '微博 / 即刻' },
+            { id: 'x', zh: 'X / Twitter 短推' },
+            { id: 'bili', zh: 'B站动态' }
+          ]
         },
         {
-          "id": "compare",
-          "zh": "加入竞品/旧方案痛点对比"
-        },
-        {
-          "id": "compliance",
-          "zh": "自动规避广告法违禁词"
-        },
-        {
-          "id": "calendar",
-          "zh": "附 7 天内容发布排期表"
-        },
-        {
-          "id": "compare_table",
-          "zh": "含新旧/竞品对比表",
-          "en": "comparison table"
-        },
-        {
-          "id": "objection_faq",
-          "zh": "附顾客疑虑解答 FAQ",
-          "en": "objection handling FAQ"
-        },
-        {
-          "id": "ugc_script",
-          "zh": "口语化素人口播脚本",
-          "en": "UGC speaking script"
-        },
-        {
-          "id": "compliance_tip",
-          "zh": "标出违禁词/合规避坑",
-          "en": "compliance check"
+          key: 'rhythm',
+          label: '表达节奏',
+          values: [
+            { id: 'short', zh: '短句留白、点到为止' },
+            { id: 'detail', zh: '白描小物件与具体时间' },
+            { id: 'wry', zh: '带一点自嘲和口语停顿' },
+            { id: 'calm', zh: '平静克制、不讲大道理' }
+          ]
         }
       ],
-      "scenePacks": [
+      boosterGroups: [
+        { id: 'hook', label: '标题与开篇' },
+        { id: 'body', label: '内容与互动' },
+        { id: 'safe', label: '合规与去 AI 味' }
+      ],
+      boosters: [
+        { id: 'ab_titles', group: 'hook', zh: '给出 3 个不同切口标题' },
+        { id: 'no_hype', group: 'safe', zh: '禁用“谁懂啊/绝绝子/赋能”' },
+        { id: 'short_lines', group: 'body', zh: '短句换行适合手机阅读' },
+        { id: 'comments', group: 'body', zh: '附 2 条自然评论区暖场话' },
+        { id: 'visual', group: 'body', zh: '附 1 条克制的配图建议' },
+        { id: 'compare', group: 'hook', zh: '补充旧习惯/痛点真实对比' },
+        { id: 'compliance', group: 'safe', zh: '规避广告法绝对化用词' },
+        { id: 'no_preach', group: 'safe', zh: '结尾留白、严禁强行升华' }
+      ],
+      dailyBoosterGroups: [
+        { id: 'voice', label: '口吻与节奏' },
+        { id: 'detail', label: '真实细节' },
+        { id: 'safe', label: '去 AI 味铁律' }
+      ],
+      dailyBoosters: [
+        { id: 'short_lines', group: 'voice', zh: '短句换气、控制 80–160 字' },
+        { id: 'three_versions', group: 'voice', zh: '一次给 3 版不同长短草稿' },
+        { id: 'light_humor', group: 'voice', zh: '留一点不刻意的冷幽默' },
+        { id: 'object_anchor', group: 'detail', zh: '必须落在一个具体小物件/时间上' },
+        { id: 'photo_tip', group: 'detail', zh: '附 1 条随手拍构图小建议' },
+        { id: 'no_hype', group: 'safe', zh: '禁用“谁懂啊/治愈感拉满/绝绝子”' },
+        { id: 'no_preach', group: 'safe', zh: '结尾严禁总结道理或鸡汤升华' },
+        { id: 'no_emoji_spam', group: 'safe', zh: '克制使用 Emoji（最多 1 个或不用）' }
+      ],
+      scenePacks: [
         {
-          "id": "mkt_food",
-          "label": "食品饮品新品",
-          "keywords": [
-            "茶",
-            "气泡",
-            "饮料",
-            "咖啡",
-            "零食",
-            "烘焙",
-            "可颂",
-            "蛋糕",
-            "饮品",
-            "美食"
-          ],
-          "subjectZh": "重点放大“第一口惊艳感、配料表干净零负担、下午茶/解腻/冰镇饮用瞬间”的感官画面，避免干瘪罗列营养成分表。",
-          "envZh": "直击受众“想喝好喝的又怕长胖/怕科技狠活/喝腻了白开水”的真实日常痛点。",
-          "beatsZh": "先用“嘴馋又怕胖”的场景共鸣抓人，再用具体口感描写（如冰镇开盖气声、花香回甘）建立渴望，最后用“尝鲜价/囤货组合”促成下单。",
-          "microZh": "信任背书角度：配料表前三位透明展示、真实冰镇加冰特写、对比传统高糖饮品的热量差。",
-          "extraZh": "“请把口感描写再具象化一点，并补充 3 条适合放评论区引导网友晒搭配的互动话术。”"
+          id: 'mkt_food',
+          label: '食品饮品',
+          keywords: ['茶', '气泡', '饮料', '咖啡', '零食', '烘焙', '可颂', '蛋糕', '饮品', '美食'],
+          subjectZh: '重点写清第一口味道、甜度/气感、配料表真实亮点和适合饮用的具体时刻（午后犯困、吃完重口外卖）。',
+          envZh: '切中“想喝点有味道的又怕腻怕胖”的日常选择焦虑。',
+          beatsZh: '具体场景起头 → 口感与配料细节拆解 → 饮用建议或尝鲜方式。',
+          microZh: '用真实口感对比和配料前三位说话，不空喊“好喝到哭”。',
+          extraZh: '“请再给一版 60 字以内的朋友圈随手配文版本，像刚拍完饮料顺手发的。”'
         },
         {
-          "id": "mkt_gadget",
-          "label": "小家电/数码好物",
-          "keywords": [
-            "咖啡机",
-            "家电",
-            "耳机",
-            "数码",
-            "静音",
-            "迷你",
-            "桌面",
-            "智能",
-            "喂食器",
-            "硬件"
-          ],
-          "subjectZh": "突出“解决独居/小空间痛点、开箱即用的幸福感、把复杂操作变成一键搞定”的实用反差，用具体数字（尺寸、分贝、单杯成本）替代空泛夸赞。",
-          "envZh": "切中“租房空间小、怕吵到室友/邻居、买完吃灰怕麻烦、外卖太贵”的决策顾虑。",
-          "beatsZh": "结构采用“痛点吐槽 → 实测前后对比（时间/成本/噪音） → 真实居家场景展示 → 算一笔回本账 → 限时赠品 CTA”。",
-          "microZh": "高转化技巧：替用户算一笔“每天一杯外卖 vs 自己做半个月回本”的经济账，极大降低价格阻力。",
-          "extraZh": "“请补充一段 30 秒短视频口播分镜，前 3 秒用‘外卖咖啡太贵’的强痛点开场。”"
+          id: 'mkt_gadget',
+          label: '小家电与数码',
+          keywords: ['咖啡机', '家电', '耳机', '数码', '静音', '迷你', '桌面', '智能', '喂食器', '硬件'],
+          subjectZh: '用具体数字（桌面占地、运行声音、清洗耗时、单次成本）讲清楚它省掉了哪一件烦人事。',
+          envZh: '围绕“租房地方小、怕吵到人、买回来吃灰”的真实顾虑展开。',
+          beatsZh: '吐槽旧麻烦 → 实测前后对比 → 算清日常成本账 → 适不适合买的坦诚结论。',
+          microZh: '主动说清 1 个它不适合的人群，反而更能赢得信任。',
+          extraZh: '“把功能说明改成 30 秒口播节奏，前 3 秒直接抛出日常麻烦。”'
         },
         {
-          "id": "mkt_store",
-          "label": "线下门店/本地活动",
-          "keywords": [
-            "门店",
-            "烘焙店",
-            "咖啡店",
-            "餐厅",
-            "买一送一",
-            "周末",
-            "探店",
-            "到店",
-            "核销"
-          ],
-          "subjectZh": "放大“限时限量稀缺感、刚出炉的烟火气、随手一拍就出片的门店氛围、拉上朋友一起去的社交理由”。",
-          "envZh": "针对周边 3 公里居民与周末探店人群“周末不知道去哪逛、怕排队踩雷”的心理。",
-          "beatsZh": "开篇点明具体地点与限时福利，中段展示招牌爆品特写与真实出炉细节，结尾明确核销方式、营业时间与防跑空提醒。",
-          "microZh": "本地流量密码：标题自然带入商圈/地铁站地标，结尾设计“评论区@搭子一起去”的裂变钩子。",
-          "extraZh": "“请帮我加上适合贴在门店门口易拉宝和朋友圈九宫格的短文案版本。”"
+          id: 'mkt_store',
+          label: '线下门店活动',
+          keywords: ['门店', '烘焙店', '咖啡店', '餐厅', '买一送一', '周末', '探店', '到店', '核销'],
+          subjectZh: '点清出炉时间、推荐单品、具体位置和活动截至日期，让人看完就知道怎么去、会不会跑空。',
+          envZh: '面向附近住户和周末出门人群“不想踩雷排队”的心理。',
+          beatsZh: '直给福利与时间 → 写招牌单品细节 → 补齐路线、营业时段和核销提醒。',
+          microZh: '带入附近地标或地铁口，提醒早到或错峰时段。',
+          extraZh: '“再压缩出一版 30 字的微信群通知版本。”'
         },
         {
-          "id": "mkt_tool",
-          "label": "效率软件/知识产品",
-          "keywords": [
-            "工具",
-            "App",
-            "软件",
-            "笔记",
-            "复习",
-            "效率",
-            "课程",
-            "插件",
-            "网站",
-            "AI"
-          ],
-          "subjectZh": "核心展示“使用前混乱耗时 vs 使用后清爽高效”的强烈前后对比，强调 3 分钟零门槛上手体验。",
-          "envZh": "切中目标用户“资料散落各处、临考/截止日期焦虑、市面工具太复杂学不会”的真实痛点。",
-          "beatsZh": "按“焦虑场景代入 → 3 步实操演示 → 真实成果截图/案例 → 免费领取/试用入口”推进。",
-          "microZh": "降低行动门槛：提供“免费模板/首周免费体验”，把“付费购买”拆解为“先领一份免费资料包”。",
-          "extraZh": "“请把核心功能改写成 3 个真实使用场景小故事，不要像产品说明书。”"
-        },
-        {
-          "id": "skincare_beauty",
-          "label": "美妆护肤种草",
-          "keywords": [
-            "精华",
-            "面霜",
-            "护肤",
-            "美妆",
-            "口红",
-            "防晒",
-            "面膜",
-            "洗面奶",
-            "敏感肌",
-            "skincare",
-            "beauty"
-          ],
-          "subjectZh": "把成分名翻译成肤感与结果（如“抹开化水不搓泥”“熬夜后脸不暗沉”），搭配真实早晚使用步骤与肤质适配说明（油皮/干皮/敏感肌）。",
-          "subjectEn": "",
-          "envZh": "切中真实皮肤焦虑（换季泛红、熬夜垮脸、卡粉斑驳），避免夸大“一晚换脸/根治”等违规承诺。",
-          "envEn": "",
-          "beatsZh": "肤质自报 + 痛点场景开篇 → 上脸肤感微距描写 → 核心成分通俗拆解 → 实测周期变化感受 → 适用/慎用人群贴心提醒（反而更拉信任）。",
-          "beatsEn": "",
-          "microZh": "补充“谁适合买、谁不建议买”的反套路清单，配 3 条高互动评论区答疑话术（如叠涂顺序、孕期能否用、和某平替区别）。",
-          "microEn": "",
-          "extraZh": "“请帮我排查一遍文案里容易踩广告法或平台限流的词，并把成分说明改得更像闺蜜聊天。”",
-          "extraEn": ""
-        },
-        {
-          "id": "fashion_ootd",
-          "label": "服饰穿搭与生活好物",
-          "keywords": [
-            "风衣",
-            "穿搭",
-            "外套",
-            "裙子",
-            "鞋子",
-            "包包",
-            "显瘦",
-            "通勤",
-            "家居",
-            "fashion",
-            "ootd"
-          ],
-          "subjectZh": "突出版型修饰点（肩线、腰线、垂坠感）与“一衣多穿”场景价值（通勤/约会/周末出游），给出具体身高体重参考搭配。",
-          "subjectEn": "",
-          "envZh": "从“早上出门不知道穿什么”“梨形身材/小个子难挑版型”的真实烦恼切入。",
-          "envEn": "",
-          "beatsZh": "身材痛点钩子 → 3 个上身显瘦细节特写 → 3 套不同场合搭配公式 → 面料洗护/舒适度说明 → 尺码选购建议 CTA。",
-          "beatsEn": "",
-          "microZh": "补充 1 组对比描述（普通款 vs 改良版型上身差异），并附封面大字排版建议与 3 秒开场吸睛动作。",
-          "microEn": "",
-          "extraZh": "“请再帮我写 2 套适合小个子（158cm）和微胖女生的不同开篇标题。”",
-          "extraEn": ""
-        },
-        {
-          "id": "edu_course",
-          "label": "亲子教育/成长课程",
-          "keywords": [
-            "课程",
-            "启蒙",
-            "亲子",
-            "孩子",
-            "家长",
-            "英语",
-            "数学",
-            "思维",
-            "学习",
-            "培训",
-            "education",
-            "course"
-          ],
-          "subjectZh": "避免制造焦虑，重点呈现“孩子学完能发生什么看得见的小变化”以及家长每天只需陪伴几分钟的省心节奏。",
-          "subjectEn": "",
-          "envZh": "家长核心顾虑在于：怕买了吃灰、怕孩子坐不住、怕老师照本宣科；内容要先接住这些担心。",
-          "envEn": "",
-          "beatsZh": "日常教育小困境共鸣 → 课程趣味机制与单节体验拆解 → 真实学员前后小进步案例 → 清晰试听/低门槛体验路径。",
-          "beatsEn": "",
-          "microZh": "补充“家长最常问的 4 个问题 FAQ”和“为什么不建议盲目报课”的真诚判断标准，提升品牌信任感。",
-          "microEn": "",
-          "extraZh": "“把语气再柔和一点，去掉贩卖焦虑的句子，突出孩子主动想学的成就感。”",
-          "extraEn": ""
+          id: 'mkt_tool',
+          label: '软件与效率工具',
+          keywords: ['工具', 'App', '软件', '笔记', '复习', '效率', '课程', '插件', '网站', 'AI'],
+          subjectZh: '写清以前卡在哪一步、现在省了几步操作、零学习成本怎么先试起来。',
+          envZh: '面对“收藏夹吃灰、临近截止日期焦头烂额、工具太重不想学”的真实状态。',
+          beatsZh: '具体焦灼时刻 → 三步实际演示 → 免费上手入口。',
+          microZh: '少用“重塑效率”“赋能学习”这类大词，多用动词讲动作。',
+          extraZh: '“删掉像产品手册的句子，改成用真实使用场景讲清它的好处。”'
         }
       ]
     },
-    "story": {
-      "name": "故事创作",
-      "icon": "📖",
-      "supportsLang": false,
-      "placeholder": "例如：一只总爱偷听人类秘密的老橘猫，某天发现公寓里藏着一封三十年前的信",
-      "tip": "内置了动物观察、时间科幻、雨夜悬疑、温情治愈等故事模板。后台每 7 天自动补充全新故事题材、人物弧光与伏笔设定。",
-      "examples": [
-        "一只总爱偷听人类秘密的老橘猫，某天发现公寓里藏着一封三十年前的信",
-        "在时间可以像货币一样交易的未来城市，一名修表匠决定为陌生人偷回一天",
-        "两个素不相识的旅人在暴雨夜的末班高铁上，意外拿错了彼此的行李箱",
-        "一家只在凌晨三点营业的面馆，每位客人都可以用一段遗忘的记忆换一碗面",
-        "深夜便利店里，总在凌晨两点买两份关东煮的沉默男人",
-        "一块能看见对方“未说出口的歉意”的旧怀表",
-        "被派往废弃空间站维修信标的独行工程师，收到了一条来自十年前的留言"
+
+    story: {
+      name: '故事创作',
+      supportsLang: false,
+      placeholder: '例如：一只总爱偷听人类秘密的老橘猫，某天在楼道发现一封三十年前的信',
+      tip: '好故事避免让角色直接把情绪“说出来”。多给手部小动作、天气和物件变化，留白往往比煽情更有力。',
+      examples: [
+        '一只总爱偷听人类秘密的老橘猫，某天在楼道发现一封三十年前的信',
+        '时间能像零钱一样拆零交易的小镇，修表匠替陌生人留住了一个傍晚',
+        '两个陌生人在暴雨停运的末班高铁上，错拿了对方装着秘密的旧行李箱',
+        '凌晨三点才亮灯的巷口面馆，客人可以拿一件忘不掉的小事换一碗面'
       ],
-      "options": [
+      options: [
         {
-          "key": "genre",
-          "label": "故事题材",
-          "values": [
-            {
-              "id": "healing",
-              "zh": "温暖治愈 / 都市微奇幻"
-            },
-            {
-              "id": "mystery",
-              "zh": "悬疑推理 / 意外反转"
-            },
-            {
-              "id": "scifi",
-              "zh": "轻科幻 / 未来寓言"
-            },
-            {
-              "id": "adventure",
-              "zh": "奇幻冒险 / 成长物语"
-            },
-            {
-              "id": "comedy",
-              "zh": "轻松幽默 / 脑洞喜剧"
-            }
+          key: 'genre',
+          label: '故事题材',
+          values: [
+            { id: 'healing', zh: '都市微奇幻 / 温暖日常' },
+            { id: 'mystery', zh: '悬疑推理 / 意外反转' },
+            { id: 'scifi', zh: '轻科幻 / 未来寓言' },
+            { id: 'adventure', zh: '奇幻冒险 / 成长物语' },
+            { id: 'comedy', zh: '轻松幽默 / 脑洞喜剧' }
           ]
         },
         {
-          "key": "pov",
-          "label": "叙事视角",
-          "values": [
-            {
-              "id": "third_limited",
-              "zh": "第三人称限知视角（电影镜头感）"
-            },
-            {
-              "id": "first",
-              "zh": "第一人称沉浸式独白"
-            },
-            {
-              "id": "dual",
-              "zh": "双线/双视角交替推进"
-            },
-            {
-              "id": "animal",
-              "zh": "动物/非人类独特观察视角"
-            }
+          key: 'pov',
+          label: '叙事视角',
+          values: [
+            { id: 'third_limited', zh: '第三人称限知视角' },
+            { id: 'first', zh: '第一人称独白' },
+            { id: 'dual', zh: '双视角交替' },
+            { id: 'animal', zh: '动物/非人类观察视角' }
           ]
         },
         {
-          "key": "mood",
-          "label": "情感基调",
-          "values": [
-            {
-              "id": "warm",
-              "zh": "温柔克制、余韵悠长"
-            },
-            {
-              "id": "tense",
-              "zh": "紧凑悬念、层层剥茧"
-            },
-            {
-              "id": "witty",
-              "zh": "机智俏皮、节奏明快"
-            },
-            {
-              "id": "poetic",
-              "zh": "细腻诗意、画面感极强"
-            }
+          key: 'mood',
+          label: '情感基调',
+          values: [
+            { id: 'warm', zh: '温柔克制、余韵留白' },
+            { id: 'tense', zh: '紧凑悬念、层层剥茧' },
+            { id: 'witty', zh: '机智俏皮、节奏明快' },
+            { id: 'poetic', zh: '平实细腻、画面感强' }
           ]
         },
         {
-          "key": "length",
-          "label": "篇幅与形式",
-          "values": [
-            {
-              "id": "short",
-              "zh": "1500字左右完整短篇小说"
-            },
-            {
-              "id": "micro",
-              "zh": "600-800字高能微小说"
-            },
-            {
-              "id": "outline",
-              "zh": "三幕式大纲 + 关键场景分场表"
-            },
-            {
-              "id": "script",
-              "zh": "短视频/绘本分镜脚本"
-            }
+          key: 'length',
+          label: '篇幅与形式',
+          values: [
+            { id: 'short', zh: '1500 字左右短篇小说' },
+            { id: 'micro', zh: '600–800 字微小说' },
+            { id: 'outline', zh: '三幕大纲 + 分场表' },
+            { id: 'script', zh: '绘本 / 短片分镜稿' }
           ]
         }
       ],
-      "boosters": [
-        {
-          "id": "twist",
-          "zh": "结尾反转且前面有伏笔"
-        },
-        {
-          "id": "sensory",
-          "zh": "强化气味/声音/光线细节"
-        },
-        {
-          "id": "subtext",
-          "zh": "人物对话富有潜台词"
-        },
-        {
-          "id": "prop",
-          "zh": "设计一个贯穿全文的核心道具"
-        },
-        {
-          "id": "open_end",
-          "zh": "克制留白、不强行说教"
-        },
-        {
-          "id": "pacing",
-          "zh": "短句快节奏适合手机阅读"
-        },
-        {
-          "id": "dialogue_snap",
-          "zh": "强化带潜台词的短对话",
-          "en": "subtext-rich crisp dialogue"
-        },
-        {
-          "id": "motif_repeat",
-          "zh": "首尾意象呼应留白",
-          "en": "echoing motif ending"
-        },
-        {
-          "id": "pace_tight",
-          "zh": "开篇三句内立住悬念",
-          "en": "three-sentence hook"
-        },
-        {
-          "id": "scene_outline",
-          "zh": "先出分场大纲再写正文",
-          "en": "scene outline first"
-        }
+      boosterGroups: [
+        { id: 'char', label: '人物与潜台词' },
+        { id: 'sense', label: '感官与细节' },
+        { id: 'plot', label: '伏笔与节奏' }
       ],
-      "scenePacks": [
+      boosters: [
+        { id: 'subtext', group: 'char', zh: '对话藏有潜台词', },
+        { id: 'flaw', group: 'char', zh: '给主角一个真实小缺点' },
+        { id: 'sensory', group: 'sense', zh: '强化气味/声音/光线细节' },
+        { id: 'prop', group: 'sense', zh: '贯穿全文的核心旧物件' },
+        { id: 'twist', group: 'plot', zh: '结尾反转且前面有伏笔' },
+        { id: 'open_end', group: 'plot', zh: '克制留白、不说教总结' },
+        { id: 'pacing', group: 'plot', zh: '短句快节奏适合手机阅读' }
+      ],
+      scenePacks: [
         {
-          "id": "story_cat_secret",
-          "label": "动物观察与旧信",
-          "keywords": [
-            "猫",
-            "橘猫",
-            "动物",
-            "秘密",
-            "信",
-            "公寓",
-            "偷听"
-          ],
-          "subjectZh": "善用动物敏锐的嗅觉、听觉和贴近地面的独特视角观察人类世界，制造既傲娇可爱又带着淡淡人间洞察力的反差幽默。",
-          "envZh": "老旧但充满生活气息的城市公寓楼道：晒着阳光的窗台、飘着饭菜香的走廊、每扇门后藏着的小小秘密。",
-          "beatsZh": "由一个不起眼的旧物件（泛黄信封/钥匙/照片）触发，主角串联起两代人未曾说出口的遗憾与温柔和解。",
-          "microZh": "不要让动物直接开口说大道理，而是通过它的耳朵摆动、踩奶、叼来物件等真实习性推动人类发现真相。",
-          "extraZh": "“请先列出公寓里 3 位房客各自隐藏的小秘密和信件线索，再展开正文。”"
+          id: 'story_cat_secret',
+          label: '动物观察与旧信',
+          keywords: ['猫', '橘猫', '动物', '秘密', '信', '公寓', '偷听'],
+          subjectZh: '通过猫的嗅觉、听觉和低视角观察人情冷暖，不让猫开口讲大道理，而是靠它叼东西、趴门槛、甩尾巴这些真实习性推动线索。',
+          envZh: '老旧但整洁的城市居民楼道：晒得到太阳的水泥窗台、傍晚飘出的菜香、每扇门后不同的脚步声。',
+          beatsZh: '一只不起眼的旧信封引出两代住户没说出口的遗憾，收尾留在安静而轻盈的和解。',
+          microZh: '旧信封上的邮戳或折痕在开头、中段、结尾各出现一次，承载不同信息。',
+          extraZh: '“先用三句话列出公寓里 3 位住户的小秘密，再展开正文。”'
         },
         {
-          "id": "story_time_scifi",
-          "label": "时间交易/轻科幻",
-          "keywords": [
-            "时间",
-            "未来",
-            "货币",
-            "修表",
-            "机器人",
-            "AI",
-            "记忆",
-            "科幻"
-          ],
-          "subjectZh": "用一个贴近日常的微小规则（如时间余额、记忆抵押、旧表滴答声）自然带出科幻设定，人物的情感温度远大于冰冷技术名词。",
-          "envZh": "新旧交错的近未来街区：霓虹高楼阴影下藏着一间满是齿轮与发条声的狭小旧铺。",
-          "beatsZh": "规则设定 → 打破规则的代价 → 看似理性的交易背后藏着意想不到的情感真相 → 留下温柔而震撼的哲学余韵。",
-          "microZh": "核心道具（如一枚走慢三分钟的旧怀表）必须在开头、危机时刻、结尾三次呼应且含义层层递进。",
-          "extraZh": "“请把科幻设定自然融进前 300 字的动作和对话里，不要单独写设定说明段。”"
+          id: 'story_time_scifi',
+          label: '时间交易/轻科幻',
+          keywords: ['时间', '未来', '货币', '修表', '机器人', 'AI', '记忆', '科幻'],
+          subjectZh: '用日常化规则（时间余额、旧表走慢三分钟）带出设定，把重心放在普通人的取舍与温度上，不堆砌术语。',
+          envZh: '新旧混杂的近未来街角：玻璃高楼影子下藏着一间满是发条声的小维修铺。',
+          beatsZh: '日常规则 → 一次破例 → 交易背后的真实隐情 → 克制而有余韵的代价与告别。',
+          microZh: '核心道具（一枚走慢三分钟的旧怀表）三次出现，含义逐步变化。',
+          extraZh: '“把规则设定融进前 300 字动作和对话里，不要单独写背景介绍。”'
         },
         {
-          "id": "story_rain_mystery",
-          "label": "雨夜悬疑/偶遇",
-          "keywords": [
-            "暴雨",
-            "雨夜",
-            "高铁",
-            "列车",
-            "行李箱",
-            "凌晨",
-            "面馆",
-            "陌生人",
-            "失踪"
-          ],
-          "subjectZh": "利用封闭或半封闭的夜间空间制造天然张力，两位性格反差明显的角色因为一个意外错位被迫产生交集。",
-          "envZh": "雨点敲打车窗或玻璃门的深夜空间，冷白灯光与潮湿水汽交织，时间流逝感清晰可触。",
-          "beatsZh": "意外错位开局 → 发现异常线索 → 彼此试探与误解升级 → 真相揭晓后的意外反转与微妙信任。",
-          "microZh": "对话要克制且充满潜台词，角色嘴上解释的理由与手部微动作（攥紧拉链、频繁看表）形成微妙矛盾。",
-          "extraZh": "“请在前半段埋下 2 个看似随口一提、结尾回看却恍然大悟的细节伏笔。”"
-        },
-        {
-          "id": "urban_healing",
-          "label": "都市治愈日常",
-          "keywords": [
-            "便利店",
-            "咖啡馆",
-            "地铁",
-            "合租",
-            "邻居",
-            "加班",
-            "城市",
-            "温暖",
-            "治愈",
-            "healing",
-            "urban"
-          ],
-          "subjectZh": "主角是表面克制、习惯把情绪藏在日常习惯里的都市普通人；另一位关键角色用不经意的小善意撕开一角温柔裂缝。",
-          "subjectEn": "",
-          "envZh": "凌晨便利店的暖黄灯箱、关东煮白雾、自动门清脆叮咚声，以熟悉的生活噪音包裹孤独又温暖的城市夜色。",
-          "envEn": "",
-          "beatsZh": "起（固定的深夜小习惯） → 承（某天习惯被一件细小意外打破） → 转（短暂对话里揭开未说出口的心事） → 合（生活照旧，但彼此心里多了一点光）。",
-          "beatsEn": "",
-          "microZh": "用一杯饮品或一份热食的温度变化映射人物心境转变；克制煽情，靠动作细节（多放的一根吸管、没说完的话）打动读者。",
-          "microEn": "",
-          "extraZh": "“请删掉结尾直接点题升华的句子，只保留人物走出便利店时回头看灯箱的画面。”",
-          "extraEn": ""
-        },
-        {
-          "id": "wuxia_intrigue",
-          "label": "古代权谋与江湖侠情",
-          "keywords": [
-            "江湖",
-            "侠客",
-            "客栈",
-            "皇宫",
-            "权谋",
-            "刀客",
-            "门派",
-            "书信",
-            "古风",
-            "武侠",
-            "wuxia"
-          ],
-          "subjectZh": "人物各怀立场地处灰区，说话留三分余地；侠义不是口号，而是明知代价仍做出的那一次转身。",
-          "subjectEn": "",
-          "envZh": "大雪封山的边关客栈、摇曳油灯与木桌刀痕，把紧张感压在倒茶、落子与窗外风雪声里。",
-          "envEn": "",
-          "beatsZh": "起（风雪夜陌生来客投宿） → 承（几句寒暄里暗藏身份试探） → 转（一封密信或旧物掀翻原有立场） → 合（刀出鞘或挥袖别离，留下江湖余味）。",
-          "beatsEn": "",
-          "microZh": "善用兵器、印信、旧伤等细节暗示人物过往，减少大段旁白解释；动作描写讲究一招一式的重量与呼吸停顿。",
-          "microEn": "",
-          "extraZh": "“把对话改得更古雅克制一些，删掉现代口语词，增加一处刀锋与油灯光的呼应。”",
-          "extraEn": ""
-        },
-        {
-          "id": "hard_scifi",
-          "label": "硬核科幻与星际探索",
-          "keywords": [
-            "太空",
-            "空间站",
-            "飞船",
-            "火星",
-            "星际",
-            "机器人",
-            "AI",
-            "外星",
-            "信号",
-            "留言",
-            "scifi",
-            "space"
-          ],
-          "subjectZh": "主角是理性严谨的技术人员，但在漫长孤寂与异常数据面前，科学直觉与人类情感产生强烈拉扯。",
-          "subjectEn": "",
-          "envZh": "金属舱壁的轻微震动、红色低电警示灯、舱外无声旋转的星海与漫长通信延迟，强化真实压迫感。",
-          "envEn": "",
-          "beatsZh": "起（例行检修发现违背物理常识的异常信号） → 承（排查排除故障后确认线索真实） → 转（揭开信号来源背后的两难选择） → 合（主角按下发送键，与浩瀚宇宙达成微弱回响）。",
-          "beatsEn": "",
-          "microZh": "融入具体可信的技术小细节（信号延迟秒数、氧气余量、日志时间戳），让情绪高潮建立在真实逻辑之上。",
-          "microEn": "",
-          "extraZh": "“检查一下时间线和通信延迟逻辑是否自洽，再补一段舱内失重环境的小细节。”",
-          "extraEn": ""
-        },
-        {
-          "id": "folk_mystery",
-          "label": "微恐怖/民俗怪谈",
-          "keywords": [
-            "怪谈",
-            "民俗",
-            "老宅",
-            "村子",
-            "怀表",
-            "镜子",
-            "纸人",
-            "规则",
-            "诡异",
-            "异事",
-            "mystery",
-            "horror"
-          ],
-          "subjectZh": "主角因为好奇、职责或执念踏入熟悉却微微错位的环境；真正的寒意来自“一切都按规则运转，唯有某处不对劲”。",
-          "subjectEn": "",
-          "envZh": "潮湿褪色的老式走廊、停在凌晨三点的挂钟、若有似无的香烛或水滴声，以克制的感官错位营造不安。",
-          "envEn": "",
-          "beatsZh": "起（一条看似寻常的禁忌或旧规矩） → 承（主角不经意察觉细小违和感并试图求证） → 转（旧规矩背后的真实原因显露，并非纯粹鬼怪） → 合（余悸未消的细思极恐收尾）。",
-          "beatsEn": "",
-          "microZh": "少用直接血腥描写，多用声音、镜面倒影与记忆偏差层层递进，并在结尾回收开篇提到的那条“规矩”。",
-          "microEn": "",
-          "extraZh": "“把恐怖氛围再收一点，不要直接写出怪物模样，改成依靠声音和光影让人后背发凉。”",
-          "extraEn": ""
+          id: 'story_rain_mystery',
+          label: '雨夜悬疑/偶遇',
+          keywords: ['暴雨', '雨夜', '高铁', '列车', '行李箱', '凌晨', '面馆', '陌生人', '失踪'],
+          subjectZh: '在封闭或半封闭的雨夜空间里，让两个防备心很重的人因一次错位产生交集。',
+          envZh: '雨点砸在玻璃门上的深夜站台或小面馆，白灯与水汽交织出清晰时间压迫感。',
+          beatsZh: '错位开局 → 小物件露破绽 → 彼此试探 → 反转后建立微妙信任。',
+          microZh: '让角色的嘴上理由和手部小动作（攥拉链、频看手机时间）形成微妙矛盾。',
+          extraZh: '“前半段埋 2 个看似随口带过、结尾回看才恍然大悟的细节。”'
         }
       ]
     }

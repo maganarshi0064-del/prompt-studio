@@ -3,199 +3,203 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>灵感扩写工坊 · Prompt Studio - 免费 AI 提示词扩写与创作工作台</title>
-  <meta name="description" content="免费在线 AI 提示词扩写与创作工作台，支持视频生成、图像创作、营销推广与故事创作。提供三档深度、冲突检测、质量评分、分项锁定微调、中英文输出与本地收藏。" />
-  <link rel="canonical" href="https://prompt-studio.cloud.run/" />
-  <meta property="og:title" content="灵感扩写工坊 · Prompt Studio" />
-  <meta property="og:description" content="输入一句话灵感，智能扩写为可直接使用的专业 AI 提示词，支持冲突检查、质量评分与分项锁定微调。" />
+  <title>灵感扩写工坊 · 图像/视频/文案/故事提示词</title>
+  <meta name="description" content="免费无广的轻量提示词扩写工坊，支持图像创作、视频生成、营销推广与日常推文、故事创作，自带一键通查与自动修改建议。" />
+  <link rel="canonical" href="https://solarixkivon.cc.cd/" />
+  <meta property="og:title" content="灵感扩写工坊" />
+  <meta property="og:description" content="写下一句想法，扩写成克制具体、去 AI 味的提示词与推文，支持一键通查与自动修改。" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://prompt-studio.cloud.run/" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%23ffffff'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <meta property="og:url" content="https://solarixkivon.cc.cd/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232c594b'/%3E%3Crect x='26' y='14' width='12' height='36' rx='6' fill='%23f7f5f0'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
   <div class="container">
     <header class="masthead">
-      <div class="masthead-top">
-        <div class="brand">
-          <div class="brand-icon">✦</div>
-          <div>
-            <div class="brand-kicker">✨ 免费无广 · 四大创作领域 · 三档完整度</div>
-            <h1>灵感扩写工坊 · Prompt Studio</h1>
-          </div>
-        </div>
-        <div class="header-actions">
-          <div id="themeSwitch" class="theme-switch" role="group" aria-label="切换日间与夜间模式">
-            <button type="button" data-theme="light" class="theme-opt">☀️ 日间</button>
-            <button type="button" data-theme="dark" class="theme-opt">🌙 夜间</button>
-          </div>
-          <button id="toggleHistoryBtn" type="button" class="btn btn-sm">
-            🕘 历史 <span id="historyCount" class="badge">0</span>
-          </button>
-          <button id="toggleSavedBtn" type="button" class="btn btn-sm">
-            ★ 收藏夹 <span id="savedCount" class="badge">0</span>
-          </button>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>灵感扩写工坊</h1>
+          <p id="lexiconStatus" class="brand-sub">词库加载中…</p>
         </div>
       </div>
-      <div class="masthead-meta">
-        <span id="lexiconStatus" class="meta-pill">📚 正在同步云端场景词库…</span>
-        <span class="meta-tip">💡 输入一句话灵感，实时扩写成可直接喂给 AI 的专业提示词</span>
+      <div class="header-actions">
+        <div id="themeSwitch" class="theme-switch" role="group" aria-label="切换日间与夜间">
+          <button type="button" data-theme="light" class="theme-opt">日间</button>
+          <button type="button" data-theme="dark" class="theme-opt">夜间</button>
+        </div>
+        <button id="toggleHistoryBtn" type="button" class="btn btn-quiet">
+          记录 <span id="historyCount" class="count-num">0</span>
+        </button>
+        <button id="toggleSavedBtn" type="button" class="btn btn-quiet">
+          收藏 <span id="savedCount" class="count-num">0</span>
+        </button>
       </div>
     </header>
 
     <nav class="tabs" id="domainTabs" role="tablist" aria-label="创作领域">
-      <button type="button" class="tab active" data-domain="video">🎬 视频生成</button>
-      <button type="button" class="tab" data-domain="image">🎨 图像创作</button>
-      <button type="button" class="tab" data-domain="marketing">📣 营销推广方案</button>
-      <button type="button" class="tab" data-domain="story">📖 故事创作</button>
+      <button type="button" class="tab active" data-domain="image">图像创作</button>
+      <button type="button" class="tab" data-domain="video">视频生成</button>
+      <button type="button" class="tab" data-domain="marketing">文案推荐</button>
+      <button type="button" class="tab" data-domain="story">故事创作</button>
     </nav>
 
-    <main class="grid">
-      <!-- Left: Idea + 3 Levels + Parameters -->
-      <section class="stack">
-        <div class="card stack">
-          <div class="section-title">
-            <label for="ideaInput"><span class="step-num">1</span> 输入你的原始想法</label>
-            <div class="row">
-              <button id="clearIdeaBtn" type="button" class="btn btn-soft btn-sm">清空</button>
-              <button id="randomDiceBtn" type="button" class="btn btn-soft btn-sm">🎲 随机换组合</button>
+    <main class="workspace">
+      <!-- Left: Calm, Focused Controls -->
+      <section class="panel controls-panel">
+        <div id="copyModeRow" class="mode-row hidden">
+          <span class="field-caption">文案类型</span>
+          <div id="copyModeSwitch" class="segmented">
+            <button type="button" data-copy-mode="promo" class="active">营销推广</button>
+            <button type="button" data-copy-mode="daily">日常推文</button>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <label for="ideaInput" class="block-label">原始想法</label>
+            <div class="inline-actions">
+              <button id="clearIdeaBtn" type="button" class="link-btn">清空</button>
+              <button id="randomDiceBtn" type="button" class="link-btn">随机组合</button>
             </div>
           </div>
-          <textarea id="ideaInput" rows="3" placeholder="例如：一只橘猫在捕老鼠"></textarea>
+          <textarea id="ideaInput" rows="3" placeholder="写下一句你想表达的画面或念头"></textarea>
+          <div id="exampleChips" class="examples-row"></div>
+        </div>
 
-          <div>
-            <div class="subtext" style="margin-bottom:6px;">点一下试试示例：</div>
-            <div id="exampleChips" class="chips"></div>
+        <div class="block">
+          <div class="block-head">
+            <span class="block-label">完整度</span>
+            <span id="levelHint" class="hint-text">结构均衡、语言克制</span>
           </div>
-
-          <hr class="divider" />
-
-          <div>
-            <div class="section-title" style="margin-bottom:8px;">
-              <h2><span class="step-num">2</span> 选择提示词完整度等级</h2>
-            </div>
-            <div class="level-grid" id="levelGrid">
-              <button type="button" class="level-btn" data-level="basic">
-                <span class="lv-title">⚡ 基础版</span>
-                <span class="lv-desc">精简扩充 · 核心要点</span>
-              </button>
-              <button type="button" class="level-btn active" data-level="standard">
-                <span class="lv-title">✨ 完整版</span>
-                <span class="lv-desc">结构均衡 · 日常推荐</span>
-              </button>
-              <button type="button" class="level-btn" data-level="detailed">
-                <span class="lv-title">🔥 深度详细版</span>
-                <span class="lv-desc">细节拉满 · 专家精修</span>
-              </button>
-            </div>
+          <div class="level-switch" id="levelGrid" role="group" aria-label="完整度等级">
+            <button type="button" class="level-opt" data-level="basic">精简</button>
+            <button type="button" class="level-opt active" data-level="standard">标准</button>
+            <button type="button" class="level-opt" data-level="detailed">细写</button>
           </div>
+        </div>
 
-          <hr class="divider" />
+        <div id="optionsGrid" class="options-grid"></div>
 
-          <div class="section-title"><h2><span class="step-num">3</span> 核心参数与目标平台</h2></div>
-          <div id="optionsGrid" class="options-grid"></div>
+        <div id="customPersonaRow" class="field hidden">
+          <label for="customPersonaInput">自定义人设</label>
+          <input id="customPersonaInput" type="text" placeholder="例如：在北方小城开书店的三十岁店主，说话简短带点冷幽默" />
+        </div>
 
-          <div>
-            <div class="subtext" style="margin-bottom:6px;"><span class="step-num">4</span> 一键加料细节（可多选，实时融入）：</div>
-            <div id="boosterChips" class="chips"></div>
-          </div>
-
-          <div class="field">
-            <label for="constraintsInput">🚫 排除约束（可选，逗号分隔，例如：不要文字水印、不要模糊）</label>
-            <input id="constraintsInput" type="text" placeholder="填入你不希望 AI 出现的元素或风格…" />
-          </div>
-
-          <button id="expandBtn" type="button" class="btn btn-primary expand-cta">
-            ✨ 立即刷新扩写提示词
+        <!-- Collapsed by default: Categorized Boosters + Custom Requirement -->
+        <div class="fold-block">
+          <button id="toggleExtrasBtn" type="button" class="fold-trigger" aria-expanded="false">
+            <span>细节加料与自定义要求 <span id="extrasSummary" class="count-num">已选 0</span></span>
+            <span id="extrasArrow" class="fold-arrow">展开</span>
           </button>
+          <div id="extrasDrawer" class="fold-body hidden">
+            <div id="boosterGroupsContainer" class="booster-groups"></div>
+            <div class="field custom-req-field">
+              <label for="customReqInput">自定义要求（图像模式下写“不要/避免……”会自动提取到负面词）</label>
+              <textarea id="customReqInput" rows="2" placeholder="例如：画面左上角留白放标题，不要出现路人和文字水印"></textarea>
+            </div>
+          </div>
         </div>
 
-        <div class="card tip-card">
-          <div class="tip-title">💡 当前领域扩写秘诀</div>
-          <p id="domainTip" class="subtext tip-body"></p>
-        </div>
+        <button id="expandBtn" type="button" class="btn btn-primary submit-btn">
+          生成提示词
+        </button>
+
+        <p id="domainTip" class="note-line"></p>
       </section>
 
-      <!-- Right: Sticky Final Output + Editable Detail Cards -->
-      <section class="stack right-col">
-        <div class="card stack output-card">
-          <div class="section-title">
-            <div class="row">
-              <h2>成品提示词</h2>
-              <span id="activeLevelBadge" class="badge">✨ 完整版</span>
-              <span id="matchedPackBadge" class="badge badge-success hidden">命中词库</span>
-              <span id="charCount" class="subtext" style="margin:0;">0 字</span>
+      <!-- Right: Clean Editorial Output Sheet -->
+      <section class="right-col">
+        <div class="panel output-panel">
+          <div class="output-head">
+            <div class="output-meta">
+              <span class="block-label">成品稿</span>
+              <span id="activeLevelBadge" class="meta-tag">标准</span>
+              <span id="matchedPackBadge" class="meta-tag meta-tag-green hidden">已匹配场景</span>
+              <span id="charCount" class="hint-text">0 字</span>
             </div>
-            <div class="row">
+            <div class="inline-actions">
               <div id="langSwitch" class="segmented">
-                <button type="button" data-lang="zh">中文</button>
-                <button type="button" data-lang="en">English</button>
+                <button type="button" data-lang="zh">中</button>
+                <button type="button" data-lang="en">EN</button>
                 <button type="button" data-lang="both" class="active">双语</button>
               </div>
-              <button id="exportPromptBtn" type="button" class="btn btn-soft btn-sm" title="导出为文本文件">⬇ 导出</button>
-              <button id="savePromptBtn" type="button" class="btn btn-soft btn-sm">★ 收藏</button>
-              <button id="copyPromptBtn" type="button" class="btn btn-primary btn-sm">📋 一键复制</button>
+              <button id="auditBtn" type="button" class="btn btn-quiet">一键通查</button>
+              <button id="savePromptBtn" type="button" class="btn btn-quiet">收藏</button>
+              <button id="copyPromptBtn" type="button" class="btn btn-primary">复制</button>
             </div>
           </div>
 
-          <div class="meter-row">
-            <div class="meter-track"><div id="completenessBar" class="meter-fill"></div></div>
-            <span id="completenessText" class="subtext">质量评分</span>
-          </div>
-          <div id="qualityBreakdown" class="quality-pills"></div>
-          <div id="conflictBox" class="conflict-box hidden" role="status" aria-live="polite"></div>
+          <textarea id="finalPromptOutput" class="editor-area" rows="11" aria-label="成品提示词"></textarea>
 
-          <textarea id="finalPromptOutput" rows="10"></textarea>
-
-          <div id="extraBox" class="extra-box hidden">
-            <div class="section-title">
-              <span id="extraLabel" class="extra-label">补充项</span>
-              <button id="copyExtraBtn" type="button" class="btn btn-sm">📋 复制此项</button>
+          <!-- Inline Audit & Auto-Fix Strip -->
+          <div id="auditPanel" class="audit-strip hidden">
+            <div class="audit-head">
+              <div class="output-meta">
+                <span class="audit-score" id="auditScore">—</span>
+                <span class="block-label" id="auditGrade">待检查</span>
+              </div>
+              <div class="inline-actions">
+                <button id="autoFixAllBtn" type="button" class="btn btn-primary btn-sm hidden">全部自动优化</button>
+                <button id="closeAuditBtn" type="button" class="link-btn">收起</button>
+              </div>
             </div>
-            <p id="extraContent"></p>
-          </div>
-        </div>
-
-        <div class="card stack">
-          <div class="section-title">
-            <div>
-              <h2>分项细节微调（支持锁定单栏防覆盖，修改实时同步）</h2>
-              <p id="detailCountHint" class="subtext"></p>
+            <ul id="auditList" class="audit-list"></ul>
+            <div class="direction-bar">
+              <span class="hint-text">快捷改方向：</span>
+              <button type="button" class="dir-pill" data-dir="de_ai">更去 AI 味</button>
+              <button type="button" class="dir-pill" data-dir="more_detail">补细节画面</button>
+              <button type="button" class="dir-pill" data-dir="more_concise">压短更精炼</button>
             </div>
-            <button id="toggleDetailsBtn" type="button" class="btn btn-soft btn-sm">收起 ▴</button>
           </div>
-          <div id="detailCards" class="details-grid"></div>
+
+          <div id="extraBox" class="extra-strip hidden">
+            <div class="block-head">
+              <span id="extraLabel" class="hint-text">补充项</span>
+              <button id="copyExtraBtn" type="button" class="link-btn">复制此项</button>
+            </div>
+            <p id="extraContent" class="extra-text"></p>
+          </div>
+
+          <!-- Collapsible per-section editor -->
+          <div class="fold-block fold-inline">
+            <button id="toggleDetailsBtn" type="button" class="fold-trigger" aria-expanded="false">
+              <span>分项微调 <span id="detailCountHint" class="count-num">0 项</span></span>
+              <span id="detailsArrow" class="fold-arrow">展开</span>
+            </button>
+            <div id="detailCards" class="details-list hidden"></div>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- Favorites & Recent History Drawer -->
-    <section id="libraryDrawer" class="card drawer" aria-label="收藏与历史记录">
-      <div class="section-title">
+    <!-- Favorites & History Drawer -->
+    <section id="libraryDrawer" class="panel library-drawer hidden" aria-label="收藏与记录">
+      <div class="output-head">
         <div class="segmented" id="libraryTabs">
-          <button type="button" data-lib="saved" class="active">★ 我的收藏</button>
-          <button type="button" data-lib="history">🕘 最近记录</button>
+          <button type="button" data-lib="saved" class="active">我的收藏</button>
+          <button type="button" data-lib="history">最近记录</button>
         </div>
-        <div class="row">
-          <button id="clearHistoryBtn" type="button" class="btn btn-sm text-danger hidden">清空历史</button>
-          <button id="clearAllDataBtn" type="button" class="btn btn-sm text-danger" title="清空当前浏览器中的收藏、历史与自定义词条">清空本地数据</button>
-          <button id="closeLibraryBtn" type="button" class="btn btn-sm">关闭 ✕</button>
+        <div class="inline-actions">
+          <button id="exportPromptBtn" type="button" class="link-btn">导出当前稿(.txt)</button>
+          <button id="clearHistoryBtn" type="button" class="link-btn text-danger hidden">清空记录</button>
+          <button id="closeLibraryBtn" type="button" class="link-btn">关闭</button>
         </div>
       </div>
-      <div id="libraryList"></div>
+      <div id="libraryList" class="library-list"></div>
     </section>
 
     <footer class="site-footer">
-      免费轻量 · 收藏与历史仅保存在当前浏览器 · 云端场景词库自动同步更新（支持断网本地运行）
+      纯静态本地运行 · 收藏与记录保存在当前浏览器 · 词库每周后台自动增补
     </footer>
   </div>
 
-  <button id="backTopBtn" type="button" class="back-top" title="回到顶部" aria-label="回到顶部">↑</button>
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./data/lexicon.js"></script>
   <script src="./js/store.js"></script>
   <script src="./js/engine.js"></script>
+  <script src="./js/auditor.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

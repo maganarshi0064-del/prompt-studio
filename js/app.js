@@ -1,30 +1,42 @@
-// 主界面控制器：事件委托、DocumentFragment 渲染、防抖实时扩写、收藏与历史载入、云端词库同步
+// 主界面控制器：渐进式展开、分组下拉框、双模式文案推荐、自定义要求、一键通查与去 AI 味修正
 (function () {
   const LEVELS = window.PROMPT_LEXICON.levels;
 
   const state = {
-    domain: 'video',
+    domain: 'image',
+    copyMode: 'promo', // 'promo' | 'daily'
     level: 'standard',
     lang: 'both',
-    idea: '一只橘猫在捕老鼠',
-    constraints: '',
+    idea: window.PROMPT_LEXICON.domains.image.examples[0],
+    customReq: '',
+    customPersona: '',
     selected: {},
-    boosters: { video: ['dust', 'physics'], image: ['rim'], marketing: ['ab_titles'], story: ['sensory', 'prop'] },
+    selectedDaily: { persona: 'gentle', topic: 'daily', channel: 'moments', rhythm: 'short' },
+    boosters: {
+      image: ['window_light', 'imperfect'],
+      video: ['dust', 'physics'],
+      marketing: ['no_hype', 'short_lines'],
+      story: ['sensory', 'open_end']
+    },
+    dailyBoosters: ['object_anchor', 'no_hype', 'no_preach'],
     sections: [],
-    lockedKeys: {},
     extra: null,
     matchedPack: null,
-    conflicts: [],
-    quality: null,
+    lastAudit: null,
     saved: window.PromptStore.loadSaved(),
     history: window.PromptStore.loadHistory(),
     activeLibTab: 'saved',
-    detailsOpen: true
+    extrasOpen: false,
+    detailsOpen: false
   };
 
+  // Initialize default selection for each domain (handling grouped options)
   for (const [dKey, d] of Object.entries(window.PROMPT_LEXICON.domains)) {
     state.selected[dKey] = {};
-    d.options.forEach(opt => { state.selected[dKey][opt.key] = opt.values[0].id; });
+    (d.options || []).forEach(opt => {
+      const vals = window.PromptEngine.getAllOptionValues(opt);
+      state.selected[dKey][opt.key] = vals[0]?.id || '';
+    });
   }
 
   function escapeHtml(s) {
@@ -37,13 +49,13 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
   }
 
   async function copyText(text, msg) {
     try {
       await navigator.clipboard.writeText(text);
-      showToast(msg || '已复制到剪贴板');
+      showToast(msg || '已复制');
     } catch (_) {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -51,67 +63,59 @@
       ta.select();
       document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast(msg || '已复制到剪贴板');
+      showToast(msg || '已复制');
     }
+  }
+
+  function isDailyMode() {
+    return state.domain === 'marketing' && state.copyMode === 'daily';
+  }
+
+  function getActiveBoosterIds() {
+    return isDailyMode() ? state.dailyBoosters : (state.boosters[state.domain] || []);
+  }
+
+  function setActiveBoosterIds(ids) {
+    if (isDailyMode()) state.dailyBoosters = ids;
+    else state.boosters[state.domain] = ids;
   }
 
   function updateLexiconStatus() {
     const merged = window.PromptEngine.getMergedDomain(state.domain);
     const shared = window.PromptEngine.getSharedCloudLexicon();
-    const updatedText = shared && shared.updatedAt ? ` · 最近扩充：${shared.updatedAt}` : ' · 每 7 天自动扩充';
+    const updated = shared?.updatedAt ? ` · 最近更新 ${shared.updatedAt}` : ' · 每 7 天自动增补';
     document.getElementById('lexiconStatus').textContent =
-      `📚 ${merged.name}词库：${merged.scenePacks.length} 组场景 + ${merged.boosters.length} 个加料标签${updatedText}`;
+      `${merged.name} · ${merged.scenePacks.length} 组场景词库${updated}`;
+  }
+
+  function updateExtrasSummary() {
+    const count = getActiveBoosterIds().length + (state.customReq.trim() ? 1 : 0);
+    document.getElementById('extrasSummary').textContent = count ? `已设 ${count} 项` : '未设置';
   }
 
   function composeFinalPrompt() {
     const domain = window.PromptEngine.getMergedDomain(state.domain);
     const lang = domain.supportsLang ? state.lang : 'zh';
-    const zhParts = state.sections.map(s => s.zh.trim()).filter(Boolean);
+    const zhParts = state.sections.map(s => (s.zh || '').trim()).filter(Boolean);
     const enParts = state.sections.map(s => (s.en || '').trim()).filter(Boolean);
 
     let output = '';
     if (lang === 'zh') output = zhParts.join('\n\n');
-    else if (lang === 'en') output = enParts.join('\n\n');
-    else output = `【中文完整提示词 · ${LEVELS[state.level].short}】\n${zhParts.join('\n')}\n\n【English Prompt · ${state.level.toUpperCase()}】\n${enParts.join(' ')}`;
+    else if (lang === 'en') output = enParts.join(state.domain === 'image' ? ' ' : '\n\n');
+    else {
+      output = `【中文 · ${LEVELS[state.level].short}】\n${zhParts.join('\n')}\n\n【English】\n${enParts.join(' ')}`;
+    }
 
     document.getElementById('finalPromptOutput').value = output;
     document.getElementById('charCount').textContent = `${output.length} 字`;
     document.getElementById('activeLevelBadge').textContent = LEVELS[state.level].label;
-    document.getElementById('detailCountHint').textContent = `当前「${LEVELS[state.level].label}」包含 ${state.sections.length} 组结构化细节`;
-
-    const q = state.quality || { score: 0, dimensions: [], tips: [] };
-    document.getElementById('completenessBar').style.width = `${q.score}%`;
-    document.getElementById('completenessText').textContent = `质量评分 ${q.score}/100（${state.sections.length} 模块）`;
-
-    const qb = document.getElementById('qualityBreakdown');
-    if (qb) {
-      const pillsHtml = (q.dimensions || [])
-        .map(dim => `<span class="q-pill">${escapeHtml(dim.label)}<strong>${dim.value}/${dim.max}</strong></span>`)
-        .join('');
-      const tipHtml = (q.tips && q.tips[0]) ? `<div class="q-tip">💡 ${escapeHtml(q.tips[0])}</div>` : '';
-      qb.innerHTML = pillsHtml + tipHtml;
-    }
-
-    const cb = document.getElementById('conflictBox');
-    if (cb) {
-      if (state.conflicts && state.conflicts.length) {
-        cb.classList.remove('hidden');
-        cb.innerHTML = state.conflicts.map(c => `
-          <div class="conflict-item">
-            <strong>${c.level === 'warn' ? '⚠️ 参数冲突提醒：' : 'ℹ️ 搭配建议：'}${escapeHtml(c.message)}</strong>
-            ${c.suggestion ? `<span class="conflict-sug">${escapeHtml(c.suggestion)}</span>` : ''}
-          </div>
-        `).join('');
-      } else {
-        cb.classList.add('hidden');
-        cb.innerHTML = '';
-      }
-    }
+    document.getElementById('levelHint').textContent = LEVELS[state.level].desc;
+    document.getElementById('detailCountHint').textContent = `${state.sections.length} 项`;
 
     const matchBadge = document.getElementById('matchedPackBadge');
     if (state.matchedPack) {
       matchBadge.classList.remove('hidden');
-      matchBadge.textContent = `命中词库：${state.matchedPack.label}`;
+      matchBadge.textContent = `匹配：${state.matchedPack.label}`;
     } else {
       matchBadge.classList.add('hidden');
     }
@@ -135,24 +139,36 @@
     document.querySelectorAll('#domainTabs .tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.domain === state.domain);
     });
+    const showMode = state.domain === 'marketing';
+    document.getElementById('copyModeRow').classList.toggle('hidden', !showMode);
+    document.querySelectorAll('#copyModeSwitch button').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.copyMode === state.copyMode);
+    });
+    syncCustomPersonaVisibility();
+  }
+
+  function syncCustomPersonaVisibility() {
+    const showPersonaInput = isDailyMode() && state.selectedDaily.persona === 'custom';
+    document.getElementById('customPersonaRow').classList.toggle('hidden', !showPersonaInput);
   }
 
   function renderLevels() {
-    document.querySelectorAll('#levelGrid .level-btn').forEach(btn => {
+    document.querySelectorAll('#levelGrid .level-opt').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.level === state.level);
     });
   }
 
   function renderExamples() {
     const domain = window.PromptEngine.getMergedDomain(state.domain);
+    const list = isDailyMode() ? domain.dailyExamples : domain.examples;
     const box = document.getElementById('exampleChips');
     const frag = document.createDocumentFragment();
-    domain.examples.forEach(ex => {
+    list.forEach(ex => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip';
+      b.className = 'example-pill';
       b.dataset.example = ex;
-      b.textContent = ex.length > 20 ? ex.slice(0, 20) + '…' : ex;
+      b.textContent = ex.length > 18 ? ex.slice(0, 18) + '…' : ex;
       b.title = ex;
       frag.appendChild(b);
     });
@@ -162,52 +178,99 @@
 
   function renderOptions() {
     const d = window.PromptEngine.getMergedDomain(state.domain);
+    const optList = isDailyMode() ? d.dailyOptions : d.options;
+    const selectedMap = isDailyMode() ? state.selectedDaily : state.selected[state.domain];
     const grid = document.getElementById('optionsGrid');
     const frag = document.createDocumentFragment();
-    d.options.forEach(opt => {
+
+    optList.forEach(opt => {
       const div = document.createElement('div');
       div.className = 'field';
       const label = document.createElement('label');
       label.textContent = opt.label;
       const sel = document.createElement('select');
       sel.dataset.optKey = opt.key;
-      opt.values.forEach(v => {
-        const o = document.createElement('option');
-        o.value = v.id;
-        o.textContent = v.zh;
-        if (state.selected[state.domain][opt.key] === v.id) o.selected = true;
-        sel.appendChild(o);
-      });
+
+      if (Array.isArray(opt.groups)) {
+        opt.groups.forEach(g => {
+          const og = document.createElement('optgroup');
+          og.label = g.label;
+          (g.values || []).forEach(v => {
+            const o = document.createElement('option');
+            o.value = v.id;
+            o.textContent = v.zh;
+            if (selectedMap[opt.key] === v.id) o.selected = true;
+            og.appendChild(o);
+          });
+          sel.appendChild(og);
+        });
+      } else {
+        (opt.values || []).forEach(v => {
+          const o = document.createElement('option');
+          o.value = v.id;
+          o.textContent = v.zh;
+          if (selectedMap[opt.key] === v.id) o.selected = true;
+          sel.appendChild(o);
+        });
+      }
+
       div.appendChild(label);
       div.appendChild(sel);
       frag.appendChild(div);
     });
+
     grid.innerHTML = '';
     grid.appendChild(frag);
 
     document.getElementById('langSwitch').classList.toggle('hidden', !d.supportsLang);
     renderLangButtons();
-    document.getElementById('domainTip').textContent = d.tip;
-    document.getElementById('ideaInput').placeholder = d.placeholder;
+    document.getElementById('domainTip').textContent = isDailyMode() ? d.dailyTip : d.tip;
+    document.getElementById('ideaInput').placeholder = isDailyMode() ? d.dailyPlaceholder : d.placeholder;
     updateLexiconStatus();
+    syncCustomPersonaVisibility();
   }
 
   function renderBoosters() {
     const d = window.PromptEngine.getMergedDomain(state.domain);
-    const activeIds = state.boosters[state.domain] || [];
-    const box = document.getElementById('boosterChips');
+    const groups = isDailyMode() ? (d.dailyBoosterGroups || []) : [...(d.boosterGroups || [])];
+    const items = isDailyMode() ? (d.dailyBoosters || []) : (d.boosters || []);
+    const activeIds = getActiveBoosterIds();
+
+    if (items.some(b => b.group === 'cloud') && !groups.some(g => g.id === 'cloud')) {
+      groups.push({ id: 'cloud', label: '云端新增' });
+    }
+
+    const container = document.getElementById('boosterGroupsContainer');
     const frag = document.createDocumentFragment();
-    d.boosters.forEach(b => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const isOn = activeIds.includes(b.id);
-      btn.className = 'chip' + (isOn ? ' active' : '');
-      btn.dataset.boosterId = b.id;
-      btn.textContent = (isOn ? '✓ ' : '+ ') + b.zh;
-      frag.appendChild(btn);
+
+    groups.forEach(g => {
+      const groupItems = items.filter(b => (b.group || groups[0]?.id) === g.id);
+      if (!groupItems.length) return;
+      const wrap = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'booster-group-label';
+      title.textContent = g.label;
+      const row = document.createElement('div');
+      row.className = 'chips';
+
+      groupItems.forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isOn = activeIds.includes(b.id);
+        btn.className = 'chip' + (isOn ? ' active' : '');
+        btn.dataset.boosterId = b.id;
+        btn.textContent = b.zh;
+        row.appendChild(btn);
+      });
+
+      wrap.appendChild(title);
+      wrap.appendChild(row);
+      frag.appendChild(wrap);
     });
-    box.innerHTML = '';
-    box.appendChild(frag);
+
+    container.innerHTML = '';
+    container.appendChild(frag);
+    updateExtrasSummary();
   }
 
   function renderLangButtons() {
@@ -222,28 +285,16 @@
     const d = window.PromptEngine.getMergedDomain(state.domain);
     const field = (d.supportsLang && state.lang === 'en') ? 'en' : 'zh';
     state.sections.forEach((sec, idx) => {
-      const locked = Boolean(state.lockedKeys[sec.key]);
       const box = document.createElement('div');
-      box.className = 'detail-box' + (locked ? ' is-locked' : '');
-      const headRow = document.createElement('div');
-      headRow.className = 'detail-head-row';
-      const head = document.createElement('div');
-      head.className = 'detail-head';
-      head.textContent = sec.title;
-      const lockBtn = document.createElement('button');
-      lockBtn.type = 'button';
-      lockBtn.className = 'lock-btn' + (locked ? ' locked' : '');
-      lockBtn.dataset.lockKey = sec.key;
-      lockBtn.textContent = locked ? '🔒 已锁' : '🔓 锁定';
-      lockBtn.title = locked ? '已锁定，切换参数时保留此栏修改' : '锁定此栏，切换参数或重抽时不被覆盖';
-      headRow.appendChild(head);
-      headRow.appendChild(lockBtn);
+      box.className = 'detail-item';
+      const label = document.createElement('label');
+      label.textContent = sec.title;
       const ta = document.createElement('textarea');
-      ta.rows = state.level === 'basic' ? 3 : 4;
+      ta.rows = state.level === 'basic' ? 2 : 3;
       ta.dataset.secIdx = String(idx);
       ta.dataset.secField = field;
       ta.value = sec[field] || sec.zh;
-      box.appendChild(headRow);
+      box.appendChild(label);
       box.appendChild(ta);
       frag.appendChild(box);
     });
@@ -255,12 +306,12 @@
   function recordHistorySnapshot() {
     const d = window.PROMPT_LEXICON.domains[state.domain];
     const prompt = document.getElementById('finalPromptOutput').value.trim();
-    const idea = (document.getElementById('ideaInput').value || d.examples[0]).trim();
+    const idea = (document.getElementById('ideaInput').value || '').trim() || state.idea;
     if (!prompt || !idea) return;
     state.history = window.PromptStore.pushHistory({
       domain: state.domain,
-      domainName: d.name,
-      domainIcon: d.icon,
+      copyMode: state.copyMode,
+      domainName: isDailyMode() ? '日常推文' : d.name,
       level: state.level,
       levelLabel: LEVELS[state.level].label,
       idea,
@@ -272,27 +323,80 @@
 
   function runExpansion(saveToHistory = false) {
     state.idea = document.getElementById('ideaInput').value;
-    const cInput = document.getElementById('constraintsInput');
-    state.constraints = cInput ? cInput.value : '';
-    const prevByKey = {};
-    state.sections.forEach(s => { prevByKey[s.key] = s; });
+    state.customReq = document.getElementById('customReqInput').value;
+    state.customPersona = document.getElementById('customPersonaInput').value;
 
     const res = window.PromptEngine.expand({
       domainKey: state.domain,
       rawIdea: state.idea,
       level: state.level,
-      selectedOptions: state.selected[state.domain],
-      activeBoosterIds: state.boosters[state.domain],
-      userConstraints: state.constraints
+      selectedOptions: isDailyMode() ? state.selectedDaily : state.selected[state.domain],
+      activeBoosterIds: getActiveBoosterIds(),
+      customRequirement: state.customReq,
+      copyMode: state.copyMode,
+      customPersona: state.customPersona
     });
-    state.sections = res.sections.map(sec => (state.lockedKeys[sec.key] && prevByKey[sec.key]) ? prevByKey[sec.key] : sec);
+    state.sections = res.sections;
     state.extra = res.extra;
     state.matchedPack = res.matchedPack;
-    state.conflicts = res.conflicts || [];
-    state.quality = res.quality || null;
     renderDetailCards();
     composeFinalPrompt();
+    updateExtrasSummary();
+    document.getElementById('auditPanel').classList.add('hidden');
     if (saveToHistory) recordHistorySnapshot();
+  }
+
+  function renderAudit() {
+    const text = document.getElementById('finalPromptOutput').value;
+    const idea = document.getElementById('ideaInput').value;
+    const selectedMap = isDailyMode() ? state.selectedDaily : state.selected[state.domain];
+    const result = window.PromptAuditor.audit({
+      text,
+      idea,
+      domainKey: state.domain,
+      copyMode: state.copyMode,
+      selectedOptions: selectedMap,
+      targetId: selectedMap.target || '',
+      ratioId: selectedMap.ratio || '3:4',
+      lang: state.lang
+    });
+    state.lastAudit = result;
+
+    document.getElementById('auditScore').textContent = `${result.score}`;
+    document.getElementById('auditGrade').textContent = `通查结果：${result.grade}`;
+    document.getElementById('autoFixAllBtn').classList.toggle('hidden', !result.fixCount);
+
+    const list = document.getElementById('auditList');
+    list.innerHTML = result.checks.map(c => `
+      <li class="audit-item">
+        <div class="audit-item-main">
+          <span class="dot dot-${c.status}"></span>
+          <div><strong>${escapeHtml(c.title)}</strong> · <span class="hint-text">${escapeHtml(c.detail)}</span></div>
+        </div>
+        ${c.fixId ? `<button type="button" class="audit-fix-btn" data-fix-id="${escapeHtml(c.fixId)}">${escapeHtml(c.fixLabel || '一键修改')}</button>` : ''}
+      </li>
+    `).join('');
+
+    document.getElementById('auditPanel').classList.remove('hidden');
+  }
+
+  function applyAuditPatch(res) {
+    const outputEl = document.getElementById('finalPromptOutput');
+    if (res.level) {
+      state.level = res.level;
+      renderLevels();
+      runExpansion(false);
+    } else if (res.optionPatch) {
+      const targetMap = isDailyMode() ? state.selectedDaily : state.selected[state.domain];
+      Object.assign(targetMap, res.optionPatch);
+      renderOptions();
+      runExpansion(false);
+    } else if (typeof res.text === 'string') {
+      outputEl.value = res.text;
+      document.getElementById('charCount').textContent = `${res.text.length} 字`;
+    }
+    renderAudit();
+    if (res.message) showToast(res.message);
   }
 
   function renderLibrary() {
@@ -307,29 +411,29 @@
     const items = state.activeLibTab === 'saved' ? state.saved : state.history;
     if (!items.length) {
       list.innerHTML = state.activeLibTab === 'saved'
-        ? '<p class="subtext" style="text-align:center; padding:18px 0;">还没有收藏，生成满意的提示词后点「★ 收藏」即可保存。</p>'
-        : '<p class="subtext" style="text-align:center; padding:18px 0;">暂无生成历史，点击「立即刷新扩写」或「一键复制」会自动留档。</p>';
+        ? '<p class="hint-text" style="text-align:center; padding:16px 0;">暂无收藏，生成满意的内容后点击「收藏」。</p>'
+        : '<p class="hint-text" style="text-align:center; padding:16px 0;">暂无记录，点击「生成提示词」或「复制」会自动留存。</p>';
       return;
     }
 
     const frag = document.createDocumentFragment();
     items.forEach((item, idx) => {
       const el = document.createElement('div');
-      el.className = 'list-item';
+      el.className = 'lib-item';
       el.innerHTML = `
-        <div class="section-title">
-          <div class="row" style="min-width:0;">
-            <span class="badge">${item.domainIcon || '✨'} ${escapeHtml(item.domainName || '')}</span>
-            <span class="badge">${escapeHtml(item.levelLabel || '✨ 完整版')}</span>
+        <div class="block-head">
+          <div class="output-meta">
+            <span class="meta-tag">${escapeHtml(item.domainName || '')}</span>
+            <span class="meta-tag">${escapeHtml(item.levelLabel || '标准')}</span>
             <strong style="font-size:13px;">${escapeHtml(item.idea)}</strong>
           </div>
-          <div class="row">
-            <button type="button" data-action="load" data-idx="${idx}" class="btn btn-soft btn-sm">载入编辑</button>
-            <button type="button" data-action="copy" data-idx="${idx}" class="btn btn-sm">复制</button>
-            ${state.activeLibTab === 'saved' ? `<button type="button" data-action="del" data-idx="${idx}" class="btn btn-sm text-danger">删除</button>` : ''}
+          <div class="inline-actions">
+            <button type="button" data-action="load" data-idx="${idx}" class="link-btn">载入</button>
+            <button type="button" data-action="copy" data-idx="${idx}" class="link-btn">复制</button>
+            ${state.activeLibTab === 'saved' ? `<button type="button" data-action="del" data-idx="${idx}" class="link-btn text-danger">删除</button>` : ''}
           </div>
         </div>
-        <p class="subtext" style="margin-top:6px; white-space:pre-wrap;">${escapeHtml(item.prompt.slice(0, 200))}${item.prompt.length > 200 ? '…' : ''}</p>
+        <p class="lib-preview">${escapeHtml(item.prompt.slice(0, 180))}${item.prompt.length > 180 ? '…' : ''}</p>
       `;
       frag.appendChild(el);
     });
@@ -341,11 +445,11 @@
     state.activeLibTab = tab;
     renderLibrary();
     const drawer = document.getElementById('libraryDrawer');
-    drawer.classList.add('open');
+    drawer.classList.remove('hidden');
     drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  // Theme setup (Day / Night)
+  // Theme setup (warm paper day / warm charcoal night)
   window.PromptStore.initTheme();
   function syncThemeSwitch() {
     const mode = window.PromptStore.isDarkTheme() ? 'dark' : 'light';
@@ -359,18 +463,17 @@
     if (!btn) return;
     window.PromptStore.setTheme(btn.dataset.theme);
     syncThemeSwitch();
-    showToast(btn.dataset.theme === 'dark' ? '🌙 已切换至夜间模式' : '☀️ 已切换至日间模式');
   });
 
-  // Event delegation: Domain tabs
+  // Domain tabs
   document.getElementById('domainTabs').addEventListener('click', e => {
     const btn = e.target.closest('button[data-domain]');
     if (!btn) return;
     const next = btn.dataset.domain;
     if (next === state.domain) return;
     state.domain = next;
-    state.lockedKeys = {};
-    state.idea = window.PROMPT_LEXICON.domains[next].examples[0];
+    const d = window.PROMPT_LEXICON.domains[next];
+    state.idea = (next === 'marketing' && state.copyMode === 'daily') ? d.dailyExamples[0] : d.examples[0];
     document.getElementById('ideaInput').value = state.idea;
     renderTabs();
     renderExamples();
@@ -379,17 +482,33 @@
     runExpansion(false);
   });
 
-  // Event delegation: Level buttons
+  // Copywriting sub-mode toggle (营销推广 / 日常推文)
+  document.getElementById('copyModeSwitch').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-copy-mode]');
+    if (!btn) return;
+    const nextMode = btn.dataset.copyMode;
+    if (nextMode === state.copyMode) return;
+    state.copyMode = nextMode;
+    const d = window.PROMPT_LEXICON.domains.marketing;
+    state.idea = nextMode === 'daily' ? d.dailyExamples[0] : d.examples[0];
+    document.getElementById('ideaInput').value = state.idea;
+    renderTabs();
+    renderExamples();
+    renderOptions();
+    renderBoosters();
+    runExpansion(false);
+  });
+
+  // Levels
   document.getElementById('levelGrid').addEventListener('click', e => {
     const btn = e.target.closest('button[data-level]');
     if (!btn) return;
     state.level = btn.dataset.level;
     renderLevels();
     runExpansion(false);
-    showToast(`已切换为 ${LEVELS[state.level].label}`);
   });
 
-  // Event delegation: Examples
+  // Examples
   document.getElementById('exampleChips').addEventListener('click', e => {
     const btn = e.target.closest('button[data-example]');
     if (!btn) return;
@@ -398,26 +517,46 @@
     runExpansion(true);
   });
 
-  // Event delegation: Options
+  // Options
   document.getElementById('optionsGrid').addEventListener('change', e => {
     const sel = e.target.closest('select[data-opt-key]');
     if (!sel) return;
-    state.selected[state.domain][sel.dataset.optKey] = sel.value;
+    if (isDailyMode()) {
+      state.selectedDaily[sel.dataset.optKey] = sel.value;
+      syncCustomPersonaVisibility();
+    } else {
+      state.selected[state.domain][sel.dataset.optKey] = sel.value;
+    }
     runExpansion(false);
   });
 
-  // Event delegation: Boosters
-  document.getElementById('boosterChips').addEventListener('click', e => {
+  // Boosters
+  document.getElementById('boosterGroupsContainer').addEventListener('click', e => {
     const btn = e.target.closest('button[data-booster-id]');
     if (!btn) return;
     const id = btn.dataset.boosterId;
-    const cur = state.boosters[state.domain] || [];
-    state.boosters[state.domain] = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    const cur = getActiveBoosterIds();
+    setActiveBoosterIds(cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
     renderBoosters();
     runExpansion(false);
   });
 
-  // Event delegation: Language switch
+  // Progressive disclosure toggles
+  document.getElementById('toggleExtrasBtn').addEventListener('click', () => {
+    state.extrasOpen = !state.extrasOpen;
+    document.getElementById('extrasDrawer').classList.toggle('hidden', !state.extrasOpen);
+    document.getElementById('extrasArrow').textContent = state.extrasOpen ? '收起' : '展开';
+    document.getElementById('toggleExtrasBtn').setAttribute('aria-expanded', String(state.extrasOpen));
+  });
+
+  document.getElementById('toggleDetailsBtn').addEventListener('click', () => {
+    state.detailsOpen = !state.detailsOpen;
+    document.getElementById('detailCards').classList.toggle('hidden', !state.detailsOpen);
+    document.getElementById('detailsArrow').textContent = state.detailsOpen ? '收起' : '展开';
+    document.getElementById('toggleDetailsBtn').setAttribute('aria-expanded', String(state.detailsOpen));
+  });
+
+  // Language switch
   document.getElementById('langSwitch').addEventListener('click', e => {
     const btn = e.target.closest('button[data-lang]');
     if (!btn) return;
@@ -427,14 +566,13 @@
     composeFinalPrompt();
   });
 
-  // Event delegation: Detail cards lock toggle & live edit
-  document.getElementById('detailCards').addEventListener('click', e => {
-    const lockBtn = e.target.closest('button[data-lock-key]');
-    if (!lockBtn) return;
-    const key = lockBtn.dataset.lockKey;
-    state.lockedKeys[key] = !state.lockedKeys[key];
-    renderDetailCards();
-    showToast(state.lockedKeys[key] ? '🔒 已锁定此栏，切换参数不会被覆盖' : '🔓 已解锁此栏');
+  // Live debounced updates
+  let inputTimer;
+  ['ideaInput', 'customReqInput', 'customPersonaInput'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      clearTimeout(inputTimer);
+      inputTimer = setTimeout(() => runExpansion(false), 240);
+    });
   });
 
   document.getElementById('detailCards').addEventListener('input', e => {
@@ -448,59 +586,123 @@
     }
   });
 
-  // Real-time debounced expansion while typing idea or constraints
-  let ideaTimer;
-  document.getElementById('ideaInput').addEventListener('input', () => {
-    clearTimeout(ideaTimer);
-    ideaTimer = setTimeout(() => runExpansion(false), 240);
-  });
-  const constraintsEl = document.getElementById('constraintsInput');
-  if (constraintsEl) {
-    constraintsEl.addEventListener('input', () => {
-      clearTimeout(ideaTimer);
-      ideaTimer = setTimeout(() => runExpansion(false), 240);
-    });
-  }
-
   document.getElementById('clearIdeaBtn').addEventListener('click', () => {
-    const input = document.getElementById('ideaInput');
-    input.value = '';
-    input.focus();
-  });
-
-  document.getElementById('expandBtn').addEventListener('click', () => {
-    runExpansion(true);
-    showToast(`✨ 已生成 ${LEVELS[state.level].label} 提示词`);
+    const el = document.getElementById('ideaInput');
+    el.value = '';
+    el.focus();
   });
 
   document.getElementById('randomDiceBtn').addEventListener('click', () => {
     const d = window.PromptEngine.getMergedDomain(state.domain);
-    d.options.forEach(opt => {
-      const pick = opt.values[Math.floor(Math.random() * opt.values.length)];
-      state.selected[state.domain][opt.key] = pick.id;
+    const optList = isDailyMode() ? d.dailyOptions : d.options;
+    const targetMap = isDailyMode() ? state.selectedDaily : state.selected[state.domain];
+    optList.forEach(opt => {
+      const vals = window.PromptEngine.getAllOptionValues(opt).filter(v => v.id !== 'custom');
+      const pick = vals[Math.floor(Math.random() * vals.length)];
+      if (pick) targetMap[opt.key] = pick.id;
     });
     renderOptions();
     runExpansion(false);
-    showToast('🎲 已随机切换风格参数');
+    showToast('已切换一组随机参数');
+  });
+
+  document.getElementById('expandBtn').addEventListener('click', () => {
+    runExpansion(true);
+    showToast('已生成并存入记录');
+  });
+
+  // Audit, per-issue auto-fix, apply-all & quick direction rewriters
+  document.getElementById('auditBtn').addEventListener('click', renderAudit);
+  document.getElementById('closeAuditBtn').addEventListener('click', () => {
+    document.getElementById('auditPanel').classList.add('hidden');
+  });
+  document.getElementById('autoFixAllBtn').addEventListener('click', () => {
+    const selectedMap = isDailyMode() ? state.selectedDaily : state.selected[state.domain];
+    const res = window.PromptAuditor.applyAllFixes({
+      text: document.getElementById('finalPromptOutput').value,
+      domainKey: state.domain,
+      targetId: selectedMap.target || '',
+      ratioId: selectedMap.ratio || '3:4',
+      lang: state.lang,
+      auditResult: state.lastAudit
+    });
+    applyAuditPatch(res);
+  });
+  document.getElementById('auditList').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-fix-id]');
+    if (!btn) return;
+    const selectedMap = isDailyMode() ? state.selectedDaily : state.selected[state.domain];
+    const res = window.PromptAuditor.applyFix(btn.dataset.fixId, {
+      text: document.getElementById('finalPromptOutput').value,
+      domainKey: state.domain,
+      targetId: selectedMap.target || '',
+      ratioId: selectedMap.ratio || '3:4',
+      lang: state.lang,
+      auditResult: state.lastAudit
+    });
+    applyAuditPatch(res);
+  });
+  document.getElementById('auditPanel').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-dir]');
+    if (!btn) return;
+    const dir = btn.dataset.dir;
+    if (dir === 'de_ai') {
+      const selectedMap = isDailyMode() ? state.selectedDaily : state.selected[state.domain];
+      const cur = document.getElementById('finalPromptOutput').value;
+      let res = window.PromptAuditor.applyFix('strip_cliches', { text: cur, domainKey: state.domain, targetId: selectedMap.target || '', lang: state.lang, auditResult: state.lastAudit });
+      res = window.PromptAuditor.applyFix('soften_ad_words', { text: res.text, domainKey: state.domain, targetId: selectedMap.target || '', lang: state.lang, auditResult: state.lastAudit });
+      if (state.domain === 'marketing' && !getActiveBoosterIds().includes('no_hype')) {
+        setActiveBoosterIds([...getActiveBoosterIds(), 'no_hype']);
+        renderBoosters();
+      }
+      applyAuditPatch({ text: res.text, message: '已自动清理空话并软化表述' });
+    } else if (dir === 'more_detail') {
+      state.level = 'detailed';
+      renderLevels();
+      runExpansion(false);
+      renderAudit();
+      showToast('已自动扩写为细写版并补全细节');
+    } else if (dir === 'more_concise') {
+      state.level = 'basic';
+      renderLevels();
+      runExpansion(false);
+      renderAudit();
+      showToast('已自动压短为精简版核心稿');
+    }
+  });
+
+  document.getElementById('exportPromptBtn').addEventListener('click', () => {
+    const content = document.getElementById('finalPromptOutput').value.trim();
+    if (!content) return showToast('当前没有可导出的内容');
+    const blob = new Blob([content + '\n'], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `prompt-${state.domain}-${Date.now()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('已导出为文本文件');
   });
 
   document.getElementById('copyPromptBtn').addEventListener('click', () => {
     recordHistorySnapshot();
-    copyText(document.getElementById('finalPromptOutput').value, '📋 已复制完整提示词');
+    copyText(document.getElementById('finalPromptOutput').value, '已复制成品稿');
   });
   document.getElementById('copyExtraBtn').addEventListener('click', () => {
-    copyText(document.getElementById('extraContent').textContent, '📋 已复制补充项');
+    copyText(document.getElementById('extraContent').textContent, '已复制补充项');
   });
 
   document.getElementById('savePromptBtn').addEventListener('click', () => {
     const d = window.PROMPT_LEXICON.domains[state.domain];
     const prompt = document.getElementById('finalPromptOutput').value.trim();
-    const idea = (document.getElementById('ideaInput').value || d.examples[0]).trim();
+    const idea = (document.getElementById('ideaInput').value || '').trim() || state.idea;
     if (!prompt) return;
     state.saved.unshift({
       domain: state.domain,
-      domainName: d.name,
-      domainIcon: d.icon,
+      copyMode: state.copyMode,
+      domainName: isDailyMode() ? '日常推文' : d.name,
       level: state.level,
       levelLabel: LEVELS[state.level].label,
       idea,
@@ -509,20 +711,14 @@
     });
     window.PromptStore.saveFavorites(state.saved);
     renderLibrary();
-    showToast('★ 已加入收藏夹');
+    showToast('已加入收藏');
   });
 
-  document.getElementById('toggleDetailsBtn').addEventListener('click', e => {
-    state.detailsOpen = !state.detailsOpen;
-    document.getElementById('detailCards').classList.toggle('hidden', !state.detailsOpen);
-    e.currentTarget.textContent = state.detailsOpen ? '收起 ▴' : '展开微调 ▾';
-  });
-
-  // Favorites & History drawer bindings
+  // Library drawer
   document.getElementById('toggleSavedBtn').addEventListener('click', () => openLibrary('saved'));
   document.getElementById('toggleHistoryBtn').addEventListener('click', () => openLibrary('history'));
   document.getElementById('closeLibraryBtn').addEventListener('click', () => {
-    document.getElementById('libraryDrawer').classList.remove('open');
+    document.getElementById('libraryDrawer').classList.add('hidden');
   });
   document.getElementById('libraryTabs').addEventListener('click', e => {
     const btn = e.target.closest('button[data-lib]');
@@ -530,45 +726,11 @@
     state.activeLibTab = btn.dataset.lib;
     renderLibrary();
   });
-  const exportBtn = document.getElementById('exportPromptBtn');
-  if (exportBtn) {
-    exportBtn.addEventListener('click', () => {
-      const d = window.PROMPT_LEXICON.domains[state.domain];
-      const prompt = document.getElementById('finalPromptOutput').value.trim();
-      const extraText = state.extra && !document.getElementById('extraBox').classList.contains('hidden')
-        ? `\n\n---\n${document.getElementById('extraLabel').textContent}\n${document.getElementById('extraContent').textContent}`
-        : '';
-      const header = `# 灵感扩写工坊 · ${d.name} · ${LEVELS[state.level].label}\n原始想法：${(document.getElementById('ideaInput').value || d.examples[0]).trim()}\n质量评分：${state.quality ? state.quality.score : '--'}/100\n\n`;
-      const blob = new Blob([header + prompt + extraText + '\n'], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `prompt-${state.domain}-${Date.now()}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('⬇ 已导出提示词文本');
-    });
-  }
-
   document.getElementById('clearHistoryBtn').addEventListener('click', () => {
     state.history = window.PromptStore.clearHistory();
     renderLibrary();
-    showToast('已清空最近记录');
+    showToast('已清空记录');
   });
-
-  const clearAllBtn = document.getElementById('clearAllDataBtn');
-  if (clearAllBtn) {
-    clearAllBtn.addEventListener('click', () => {
-      if (!window.confirm('确定清空当前浏览器里的所有收藏、历史记录和自定义词条吗？此操作不可恢复。')) return;
-      window.PromptStore.clearAllLocalData();
-      state.saved = [];
-      state.history = [];
-      renderLibrary();
-      showToast('已清空本地全部数据');
-    });
-  }
   document.getElementById('libraryList').addEventListener('click', e => {
     const btn = e.target.closest('button[data-action]');
     if (!btn) return;
@@ -578,14 +740,15 @@
     if (!item) return;
 
     if (btn.dataset.action === 'copy') {
-      copyText(item.prompt, '📋 已复制内容');
+      copyText(item.prompt, '已复制');
     } else if (btn.dataset.action === 'del' && state.activeLibTab === 'saved') {
       state.saved.splice(idx, 1);
       window.PromptStore.saveFavorites(state.saved);
       renderLibrary();
-      showToast('已删除收藏');
+      showToast('已删除');
     } else if (btn.dataset.action === 'load') {
       if (item.domain && window.PROMPT_LEXICON.domains[item.domain]) state.domain = item.domain;
+      if (item.copyMode) state.copyMode = item.copyMode;
       if (item.level && LEVELS[item.level]) state.level = item.level;
       state.idea = item.idea || '';
       document.getElementById('ideaInput').value = state.idea;
@@ -595,22 +758,15 @@
       renderOptions();
       renderBoosters();
       runExpansion(false);
-      document.getElementById('libraryDrawer').classList.remove('open');
+      document.getElementById('libraryDrawer').classList.add('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('✨ 已载入到编辑器');
+      showToast('已载入编辑');
     }
   });
 
   document.getElementById('finalPromptOutput').addEventListener('input', e => {
     document.getElementById('charCount').textContent = `${e.target.value.length} 字`;
   });
-
-  // Back to top button
-  const backTopBtn = document.getElementById('backTopBtn');
-  window.addEventListener('scroll', () => {
-    backTopBtn.classList.toggle('visible', window.scrollY > 360);
-  }, { passive: true });
-  backTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
   // Init
   document.getElementById('ideaInput').value = state.idea;
@@ -622,7 +778,6 @@
   renderLibrary();
   runExpansion(false);
 
-  // Automatically load shared cloud lexicon updated every 7 days by GitHub Actions
   window.PromptEngine.loadSharedCloudLexicon().then(() => {
     renderBoosters();
     updateLexiconStatus();
