@@ -1,4 +1,7 @@
-// 提示词编译引擎：词库合并、分组参数解析、去 AI 味高质量模板、自定义要求/负面词自动提取与双模式文案生成
+// 提示词与成稿编译引擎：
+// - 图像 / 视频：可直接粘贴进生图/生视频模型的纯净提示词（支持正负面合并无分段输出或分开复制）
+// - 文案推荐：直接生成小红书 / 微博 / Instagram / 朋友圈 / 抖音口播等可发布成稿文案（不再输出提示词）
+// - 故事创作：保留并升级高水准结构化 AI 故事创作提示词
 window.PromptEngine = (function () {
   const CUSTOM_LEXICON_KEY = 'prompt_studio_custom_lexicon_v1';
   let sharedCloudLexicon = {
@@ -89,7 +92,6 @@ window.PromptEngine = (function () {
     return best;
   }
 
-  // Extract negative constraints from custom requirement text for image prompts
   function splitCustomNegative(text) {
     const clean = String(text || '').trim();
     if (!clean) return { positive: '', negative: '' };
@@ -108,19 +110,240 @@ window.PromptEngine = (function () {
     return { positive: pos.join('，'), negative: neg.join('、') };
   }
 
-  function personaVoiceGuide(personaId, customPersona) {
-    const map = {
-      gentle: '像一个观察细腻、语气平缓的普通人，记录小事时带着恰到好处的温度，不喊口号、不矫情。',
-      worker: '像一个经历过周一早会和地铁晚高峰的职场人，语气略带干爽自嘲，短句干脆，吐槽点落在小细节上。',
-      cat: '像一个嘴上嫌猫麻烦、身体却乖乖铲屎开罐头的人，语气有轻微反差幽默，不滥用网络叠词。',
-      minimal: '偏好克制留白与具体色彩材质描写，像在翻一本安静的生活杂志，少形容词、多名词和动词。',
-      curious: '习惯从身边不起眼的现象里拎出一个有意思的小常识，语气轻松像朋友聊天，不说教。',
-      traveler: '带着刚下车或坐在窗边的松弛感，多写路边光影、天气和陌生小店的偶遇，不写景点说明书。'
+  function trimTopicIdea(idea) {
+    return String(idea || '').trim().replace(/[。！!？?]+$/g, '');
+  }
+
+  function buildPromoCopy({ idea, matched, level, platform, audience, goal, tone, activeBoosterIds, customReq }) {
+    const topic = trimTopicIdea(idea);
+    const has = (id) => (activeBoosterIds || []).includes(id);
+    const shortTopic = topic.length > 18 ? topic.slice(0, 18) : topic;
+
+    const hookMap = {
+      authentic: `最近用下来觉得挺值得留着的一件东西：${topic}。`,
+      restrained: `${topic}，没有夸张宣传，先说几个实打实的细节。`,
+      contrast: `之前一直没找到顺手的，直到换了${shortTopic}，省心不少。`,
+      data: `简单做个真实体验记录：${topic}。`
     };
-    if (personaId === 'custom' && customPersona) {
-      return `严格贴合自定义人设：「${customPersona}」。让语气、用词习惯和看问题的角度自然体现这个人设，不要自我介绍人设。`;
+    const openingZh = hookMap[tone.id] || hookMap.authentic;
+    const openingEn = {
+      authentic: `Been reaching for this lately and honestly glad I tried it: ${topic}.`,
+      restrained: `A quiet, honest note on ${topic}.`,
+      contrast: `Switched to this recently and the everyday difference is clear: ${topic}.`,
+      data: `Quick real-world notes after using this: ${topic}.`
+    }[tone.id] || `A quick note on ${topic}.`;
+
+    const bodyZh = matched?.subjectZh || `整体用下来最明显的感受是踏实顺手，细节做得很克制，刚好对上${audience.zh}平时最在意的那几点。`;
+    const bodyEn = matched?.subjectEn || `Clean details, easy to use day to day, and thoughtfully balanced without unnecessary noise.`;
+    const painZh = matched?.envZh || `平时挑同类东西最怕踩雷或者花哨不实用，这次试下来反而是简单直接的那种更耐看耐用。`;
+    const extraLineZh = matched?.beatsZh || `如果你最近正好也在看类似方向，可以先从自己最常出现的场景试起来。`;
+
+    const ctaZh = has('no_preach')
+      ? ''
+      : ({
+          viral: '有类似需求的朋友可以先收藏留着慢慢看。',
+          convert: '想尝鲜的话趁活动期试一次就够了解适不适合自己。',
+          brand: '慢慢打磨出来的东西，时间久了能感觉到区别。',
+          lead: '想看更多细节或到店时间，直接评论或私信问就行。'
+        }[goal.id] || '');
+    const ctaEn = has('no_preach')
+      ? ''
+      : ({
+          viral: 'Saving this here in case it helps you too.',
+          convert: 'Worth trying once if it fits your routine.',
+          brand: 'Quiet quality tends to speak for itself over time.',
+          lead: 'Drop a note below if you want the details.'
+        }[goal.id] || '');
+
+    const rawTagsZh = matched?.tagsZh || ['#好物分享', '#日常记录', '#实用推荐', '#生活细节'];
+    const rawTagsEn = matched?.tagsEn || ['#dailyfinds', '#simpleliving', '#honestreview', '#minimalstyle'];
+    const customPos = splitCustomNegative(customReq).positive;
+
+    const titleChoices = [
+      `${shortTopic}｜真实用下来最直观的感受`,
+      `试了一阵子，聊聊${shortTopic}值不值得留`,
+      `不吹不黑，把${shortTopic}的细节说清楚`
+    ];
+
+    const zhLines = [];
+    const enLines = [];
+
+    if (platform.id === 'xhs') {
+      if (has('ab_titles')) {
+        zhLines.push(`备选标题：\n1. ${titleChoices[0]}\n2. ${titleChoices[1]}\n3. ${titleChoices[2]}`);
+      } else {
+        zhLines.push(titleChoices[0]);
+      }
+      zhLines.push(openingZh);
+      if (level !== 'basic') {
+        if (has('compare') || level === 'detailed') zhLines.push(painZh);
+        zhLines.push(bodyZh);
+        if (level === 'detailed') zhLines.push(extraLineZh);
+      } else {
+        zhLines.push(bodyZh);
+      }
+      if (customPos) zhLines.push(customPos + (/[。！？]$/.test(customPos) ? '' : '。'));
+      if (ctaZh) zhLines.push(ctaZh);
+      zhLines.push(rawTagsZh.join(' '));
+
+      enLines.push(openingEn, bodyEn);
+      if (customPos) enLines.push(customPos);
+      if (ctaEn) enLines.push(ctaEn);
+      enLines.push(rawTagsEn.join(' '));
+    } else if (platform.id === 'weibo') {
+      const weiboTag = `#${(rawTagsZh[0] || '#日常分享').replace(/^#/, '')}#`;
+      const parts = [openingZh];
+      if (level !== 'basic') parts.push(bodyZh);
+      if (level === 'detailed') parts.push(painZh);
+      if (customPos) parts.push(customPos + '。');
+      if (ctaZh) parts.push(ctaZh);
+      zhLines.push(`${weiboTag} ${parts.join(has('short_lines') ? '\n\n' : '')}`);
+      if (has('ab_titles')) zhLines.unshift(`短标题备选：${titleChoices.join(' / ')}`);
+
+      enLines.push(`${openingEn}\n${bodyEn}${customPos ? `\n${customPos}` : ''}`);
+    } else if (platform.id === 'ins') {
+      zhLines.push(openingZh);
+      if (level !== 'basic') zhLines.push(bodyZh);
+      if (customPos) zhLines.push(customPos);
+      if (ctaZh) zhLines.push(ctaZh);
+      zhLines.push('.');
+      zhLines.push(rawTagsZh.slice(0, 3).concat(rawTagsEn.slice(0, 3)).join(' '));
+
+      enLines.push(openingEn);
+      if (level !== 'basic') enLines.push(bodyEn);
+      if (customPos) enLines.push(customPos);
+      if (ctaEn) enLines.push(ctaEn);
+      enLines.push('.');
+      enLines.push(rawTagsEn.join(' '));
+    } else if (platform.id === 'moments') {
+      zhLines.push(level === 'basic' ? `${openingZh}${customPos ? customPos : ''}` : `${openingZh}\n${bodyZh}`);
+      if (level === 'detailed') zhLines.push(extraLineZh);
+      if (customPos && level !== 'basic') zhLines.push(customPos);
+      if (ctaZh) zhLines.push(ctaZh);
+
+      enLines.push(level === 'basic' ? openingEn : `${openingEn}\n${bodyEn}`);
+    } else {
+      // douyin / video voiceover script
+      zhLines.push(`开场（前3秒）：${openingZh}`);
+      zhLines.push(`中段演示：${level === 'basic' ? bodyZh : `${painZh}\n${bodyZh}`}`);
+      if (customPos) zhLines.push(`补充点：${customPos}`);
+      zhLines.push(`收尾：${ctaZh || extraLineZh}`);
+
+      enLines.push(`Hook: ${openingEn}\nBody: ${bodyEn}${ctaEn ? `\nClose: ${ctaEn}` : ''}`);
     }
-    return map[personaId] || map.gentle;
+
+    const extraNotes = [];
+    if (has('visual') || level === 'detailed') extraNotes.push(matched?.microZh || '实拍建议：靠窗自然光，单主体近景，少加滤镜。');
+    if (has('comments')) extraNotes.push(matched?.extraZh || '评论区暖场：“你们平时遇到类似情况一般怎么选？”');
+
+    return {
+      sections: [{
+        key: 'post',
+        title: `${platform.zh}成稿`,
+        zh: zhLines.join('\n\n'),
+        en: enLines.join('\n\n')
+      }],
+      extra: extraNotes.length ? { label: '配图与评论区参考（复制正文时不会混入）', zh: extraNotes.join('\n') } : null
+    };
+  }
+
+  function buildDailyPost({ idea, matched, level, persona, topic, channel, rhythm, activeBoosterIds, customReq, customPersona }) {
+    const cleanIdea = trimTopicIdea(idea);
+    const has = (id) => (activeBoosterIds || []).includes(id);
+    const customPos = splitCustomNegative(customReq).positive;
+    const isShort = level === 'basic' || rhythm.id === 'short';
+
+    // Authentic distinct voice templates per persona (no AI clichés, concrete rhythm)
+    const voiceOpeners = {
+      gentle: `${cleanIdea}。`,
+      worker: `今日份微小进展：${cleanIdea}。`,
+      cat: `汇报一下，${cleanIdea}。顺便怀疑它是不是故意的。`,
+      minimal: `${cleanIdea}。`,
+      curious: `突然注意到一件小事：${cleanIdea}。`,
+      traveler: `路上记一笔，${cleanIdea}。`,
+      custom: `${cleanIdea}。`
+    };
+    const voiceFollows = {
+      gentle: '当时风刚好不算大，也没急着赶路，就那样多待了两分钟。',
+      worker: '算下来比昨天顺畅一点点，勉强可以算本周值得记下的好消息。',
+      cat: '嘴上说了两句，转身还是顺手多添了一小勺罐头。',
+      minimal: '光线很干净，颜色压得很低，画面里没有多余的东西。',
+      curious: '仔细想想平时路过十次都没留意，换个时间点看确实不太一样。',
+      traveler: '没专门找攻略，反而是这种拐角遇上的小插曲更好记。',
+      custom: customPersona ? `按「${customPersona}」的视角留个短记录，不刻意解释，点到为止。` : '把当时的画面原样留着，不用写太满。'
+    };
+    const voiceEnds = {
+      gentle: '今天大概也就这样，挺好。',
+      worker: '行吧，明天继续搬砖，今晚先早点歇着。',
+      cat: '算了，家里总得有一个脾气好的，显然不是它。',
+      minimal: '刚好留白。',
+      curious: '你们平时会不会也偶尔注意到这种奇怪的小细节？',
+      traveler: '记下来，免得过两天忘了。',
+      custom: '先记在这儿。'
+    };
+
+    const topicTailEn = {
+      daily: 'Nothing dramatic, just a small quiet moment worth keeping.',
+      mood: 'Keeping the pace unhurried today.',
+      photo: 'Unfiltered light, paused for a second.',
+      rant: 'Mildly chaotic, slightly funny, moving on.',
+      view: 'Funny how small details shift the whole day.',
+      greet: 'Hope your day stays light and unhurried.'
+    }[topic.id] || 'A quiet note from today.';
+
+    const pId = voiceOpeners[persona.id] ? persona.id : 'gentle';
+    const zhParts = [voiceOpeners[pId]];
+    if (!isShort) zhParts.push(voiceFollows[pId]);
+    if (level === 'detailed' || has('object_anchor')) {
+      zhParts.push(topic.id === 'greet' ? '窗外天色刚亮/刚暗下来，手边一杯温水正好入口。' : '当时顺手看了眼时间，顺便把它记在了备忘录里。');
+    }
+    if (has('light_humor') && pId !== 'worker' && pId !== 'cat') {
+      zhParts.push('（虽然理智告诉我这没什么了不起，但心情确实变好了那么两分。）');
+    }
+    if (customPos) zhParts.push(customPos + (/[。！？]$/.test(customPos) ? '' : '。'));
+    if (!has('no_preach') && level !== 'basic') zhParts.push(voiceEnds[pId]);
+
+    const tagsZh = channel.id === 'xhs'
+      ? '#日常碎碎念 #生活记录 #今日小事'
+      : channel.id === 'weibo'
+        ? '#日常碎片#'
+        : channel.id === 'ins'
+          ? '#dailyjournal #quietmoments #everydaylife'
+          : '';
+
+    let zhPost = '';
+    if (channel.id === 'weibo' && tagsZh) {
+      zhPost = `${tagsZh} ${zhParts.join(has('short_lines') ? '\n\n' : '')}`;
+    } else if (channel.id === 'ins') {
+      zhPost = `${zhParts.join('\n\n')}\n\n.\n${tagsZh}`;
+    } else if (channel.id === 'xhs') {
+      const titleLine = cleanIdea.length > 14 ? cleanIdea.slice(0, 14) : cleanIdea;
+      zhPost = `${titleLine}\n\n${zhParts.join('\n\n')}\n\n${tagsZh}`;
+    } else {
+      zhPost = zhParts.join(has('short_lines') ? '\n\n' : '\n');
+    }
+
+    const enPost = channel.id === 'ins'
+      ? `${cleanIdea}\n\n${topicTailEn}${customPos ? `\n\n${customPos}` : ''}\n\n.\n#dailyjournal #quietmoments #simpledays`
+      : `${cleanIdea}.\n\n${topicTailEn}${customPos ? `\n${customPos}` : ''}`;
+
+    const extras = [];
+    if (has('three_versions')) {
+      extras.push(`更短配图句：「${cleanIdea.slice(0, 16)}，刚好记一下。」`);
+    }
+    if (has('photo_tip')) {
+      extras.push('随手拍建议：平视或微俯拍，把背景里杂乱边角裁掉，留自然光线就好。');
+    }
+
+    return {
+      sections: [{
+        key: 'daily_post',
+        title: `${channel.zh}成稿`,
+        zh: zhPost,
+        en: enPost
+      }],
+      extra: extras.length ? { label: '搭配小参考（复制正文时不会混入）', zh: extras.join('\n') } : null
+    };
   }
 
   function expand({ domainKey, rawIdea, level, selectedOptions, activeBoosterIds, customRequirement, copyMode = 'promo', customPersona = '' }) {
@@ -142,63 +365,68 @@ window.PromptEngine = (function () {
     const boosterZh = boosters.length ? boosters.map(b => b.zh).join('、') : '';
     const boosterEn = boosters.length ? boosters.map(b => b.en || b.zh).join(', ') : '';
 
-    // ─── VIDEO ───
+    // ─── VIDEO (Directly usable in Veo / Sora / 可灵 / 即梦 / Runway) ───
     if (domainKey === 'video') {
       const target = getOpt('target');
       const style = getOpt('style');
       const camera = getOpt('camera');
       const lighting = getOpt('lighting');
+      const customParts = splitCustomNegative(customReq);
+
+      const negZh = customParts.negative
+        ? `画面闪烁、主体变形、穿模、多余肢体、文字水印、${customParts.negative}`
+        : '画面闪烁、主体变形、穿模、多余肢体、文字水印';
+      const negEn = customParts.negative
+        ? `flicker, morphing, clipping, extra limbs, watermark, text, ${customParts.negative}`
+        : 'flicker, morphing, clipping, extra limbs, watermark, text';
+
+      const extra = {
+        label: '负面排除词（可单独复制或随正文合并复制）',
+        zh: negZh,
+        en: negEn
+      };
 
       if (level === 'basic') {
-        const coreZh = matched
-          ? `${matched.subjectZh.split('；')[0]}。`
-          : `${idea}，主体动作连贯自然，起止姿态有清楚重心。`;
-        const coreEn = matched?.subjectEn
-          ? `${matched.subjectEn.split(';')[0]}.`
-          : `${idea}, smooth grounded movement with clear focal action.`;
+        const coreZh = matched ? matched.subjectZh.split('；')[0] : `${idea}，动作连贯自然`;
+        const coreEn = matched?.subjectEn ? matched.subjectEn.split(';')[0] : `${idea}, smooth grounded movement`;
         const sections = [
-          { key: 'core', title: '主体与动作', zh: coreZh, en: coreEn },
+          { key: 'core', title: '画面与动作', zh: `${coreZh}。`, en: `${coreEn}.` },
           { key: 'look', title: '风格、运镜与光影', zh: `${style.zh}，${camera.zh}，${lighting.zh}${boosterZh ? `，${boosterZh}` : ''}。`, en: `${style.en}, ${camera.en}, ${lighting.en}${boosterEn ? `, ${boosterEn}` : ''}.` }
         ];
-        if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customReq}。`, en: `Custom note: ${customReq}.` });
-        return { matchedPack: matched, sections, extra: null };
+        if (customParts.positive) sections.push({ key: 'custom', title: '自定义要求', zh: `${customParts.positive}。`, en: `${customParts.positive}.` });
+        return { matchedPack: matched, sections, extra, isDirectMediaPrompt: true };
       }
 
-      const subjectZh = matched?.subjectZh || `聚焦「${idea}」，清楚呈现动作开始前的短暂蓄势、主体核心动作的连贯轨迹以及结束后的自然余势。`;
-      const subjectEn = matched?.subjectEn || `Centered on "${idea}", capturing subtle anticipation, grounded continuous action, and natural follow-through.`;
-      const envZh = `${matched?.envZh || `画面分前中后三层：前景留有微虚遮挡营造纵深，中景交代「${idea}」发生的真实生活空间与环境物件。`}光线采用${lighting.zh}。`;
-      const envEn = `${matched?.envEn || `Three-layered real space staging "${idea}" with subtle blurred foreground framing.`} Lit by ${lighting.en}.`;
-      const beatsZh = matched?.beatsZh || `运镜采用${camera.zh}。0–2秒 交代空间和主体状态；2–6秒 紧跟核心动作推进；6–8秒 轻缓停稳留白。`;
-      const beatsEn = matched?.beatsEn || `${camera.en}. 0–2s establish environment and posture; 2–6s track peak movement; 6–8s calm natural settle.`;
-      const techZh = `${style.zh}${target.id !== 'general' ? `（${target.zh}）` : ''}，自然动态模糊${boosterZh ? `，并加入${boosterZh}` : ''}。`;
+      const subjectZh = matched?.subjectZh || `聚焦${idea}，呈现动作起势、连贯运动轨迹和自然物理重心。`;
+      const subjectEn = matched?.subjectEn || `Centered on ${idea}, depicting natural anticipation, grounded motion, and organic follow-through.`;
+      const envZh = `${matched?.envZh || `前中后景分明的真实空间，前景轻微虚化增加纵深。`}${lighting.zh}。`;
+      const envEn = `${matched?.envEn || `Layered real-world space with subtle foreground depth.`} ${lighting.en}.`;
+      const beatsZh = matched?.beatsZh || `${camera.zh}，0–2秒交代环境与状态，2–6秒紧跟主体动作，6–8秒平稳停住留白。`;
+      const beatsEn = matched?.beatsEn || `${camera.en}. 0–2s establish setting, 2–6s track peak motion, 6–8s calm hold.`;
+      const techZh = `${style.zh}${target.id !== 'general' ? `，${target.zh.split('（')[0]}` : ''}${boosterZh ? `，${boosterZh}` : ''}。`;
       const techEn = `${style.en}${target.en ? `, ${target.en}` : ''}${boosterEn ? `, ${boosterEn}` : ''}.`;
-      const extra = {
-        label: '同期声音与配乐建议',
-        zh: matched?.extraZh || `贴合「${idea}」的自然环境底噪、清晰动作拟音，可保持克制安静或配极轻的原声底乐。`,
-        en: matched?.extraEn || `Natural ambient tone matching "${idea}", crisp synced foley, restrained minimal score or pure diegetic sound.`
-      };
 
       const sections = level === 'standard'
         ? [
             { key: 'subject', title: '主体与动作', zh: subjectZh, en: subjectEn },
-            { key: 'env', title: '空间与光影', zh: envZh, en: envEn },
-            { key: 'beats', title: '运镜与时间轴', zh: beatsZh, en: beatsEn },
-            { key: 'tech', title: '风格与参数', zh: techZh, en: techEn }
+            { key: 'env', title: '环境与光影', zh: envZh, en: envEn },
+            { key: 'beats', title: '运镜与节奏', zh: beatsZh, en: beatsEn },
+            { key: 'tech', title: '风格与质感', zh: techZh, en: techEn }
           ]
         : [
             { key: 'subject', title: '主体与动作', zh: subjectZh, en: subjectEn },
-            { key: 'micro', title: '质感与物理细节', zh: matched?.microZh || `重点呈现「${idea}」里毛发、织物、水面或粉尘随风和重心产生的自然联动，保留真实表面磨损和阴影接触。`, en: matched?.microEn || `Authentic secondary movement in hair, cloth, water, or dust reacting to gravity and wind with accurate contact shadows.` },
-            { key: 'env', title: '空间与光影', zh: envZh, en: envEn },
+            { key: 'micro', title: '物理细节', zh: matched?.microZh || '毛发、织物、尘粒或水面随风和惯性产生真实联动，保留细小表面纹理与接触阴影。', en: matched?.microEn || 'Natural secondary motion on hair, fabric, dust, or water with realistic contact shadows.' },
+            { key: 'env', title: '环境与光影', zh: envZh, en: envEn },
             { key: 'beats', title: '逐秒分镜', zh: beatsZh, en: beatsEn },
-            { key: 'tech', title: '风格与参数', zh: techZh, en: techEn },
-            { key: 'director', title: '光学与稳定性约束', zh: '35mm 等效焦段、180度快门自然运动模糊，跨帧锁定主体比例与服饰道具不变，避免闪烁和穿模。', en: '35mm equivalent lens, 180-degree shutter motion blur, consistent subject proportions and props across frames, no flicker.' }
+            { key: 'tech', title: '风格与质感', zh: techZh, en: techEn },
+            { key: 'director', title: '光学与一致性', zh: '35mm 等效镜头、180度快门自然动态模糊，跨帧锁定主体外观与比例一致。', en: '35mm lens, 180-degree shutter motion blur, strict temporal consistency across frames.' }
           ];
 
-      if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customReq}。`, en: `Additional direction: ${customReq}.` });
-      return { matchedPack: matched, sections, extra };
+      if (customParts.positive) sections.push({ key: 'custom', title: '自定义要求', zh: `${customParts.positive}。`, en: `${customParts.positive}.` });
+      return { matchedPack: matched, sections, extra, isDirectMediaPrompt: true };
     }
 
-    // ─── IMAGE ───
+    // ─── IMAGE (Directly usable in MJ / Niji / 即梦 / Flux / SD / Imagen) ───
     if (domainKey === 'image') {
       const target = getOpt('target');
       const style = getOpt('style');
@@ -207,40 +435,40 @@ window.PromptEngine = (function () {
       const isMj = target.syntax === 'mj';
       const isSd = target.syntax === 'sd';
       const customParts = splitCustomNegative(customReq);
-
       const mjFlag = isMj ? `${target.en} ${ratio.en}`.replace(/\s+/g, ' ').trim() : '';
+
       const baseNegZh = matched?.extraZh || '模糊、畸形肢体、多余手指或爪子、面部扭曲、塑料假感、过曝死白、杂乱文字水印';
       const baseNegEn = matched?.extraEn || 'blurry, deformed anatomy, extra fingers or limbs, distorted face, plastic sheen, blown highlights, garbled text, watermark';
       const extra = {
-        label: isMj ? '建议排除词（可附 --no）' : '负面提示词（Negative Prompt）',
+        label: isMj ? '负面排除词（合并复制时自动转为 --no）' : '负面提示词（Negative Prompt）',
         zh: customParts.negative ? `${baseNegZh}、${customParts.negative}` : baseNegZh,
         en: customParts.negative ? `${baseNegEn}, ${customParts.negative}` : baseNegEn
       };
 
       if (level === 'basic') {
-        const subZh = matched ? `${matched.subjectZh.split('；')[0]}。` : `${idea}，焦点清晰、主体关系明确。`;
-        const subEn = matched?.subjectEn ? `${matched.subjectEn.split(';')[0]}.` : `${idea}, clear focal subject.`;
+        const subZh = matched ? matched.subjectZh.split('；')[0] : idea;
+        const subEn = matched?.subjectEn ? matched.subjectEn.split(';')[0] : idea;
         const lookZh = `${style.zh}，${comp.zh}，画幅 ${ratio.id}${boosterZh ? `，${boosterZh}` : ''}。`;
         const lookEn = isMj
           ? `${style.en}, ${comp.en}${boosterEn ? `, ${boosterEn}` : ''} ${mjFlag}`
-          : `${style.en}, ${comp.en}${boosterEn ? `, ${boosterEn}` : ''}${isSd ? ', crisp detail, balanced exposure' : ''}`;
+          : `${style.en}, ${comp.en}${boosterEn ? `, ${boosterEn}` : ''}${isSd ? ', crisp detail, balanced exposure' : ''}.`;
         const sections = [
-          { key: 'core', title: '主体画面', zh: subZh, en: subEn },
+          { key: 'core', title: '主体画面', zh: `${subZh}。`, en: `${subEn}.` },
           { key: 'look', title: '风格、景别与画幅', zh: lookZh, en: lookEn }
         ];
-        if (customParts.positive) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customParts.positive}。`, en: `${customParts.positive}.` });
-        return { matchedPack: matched, sections, extra: isSd || isMj || customParts.negative ? extra : null };
+        if (customParts.positive) sections.push({ key: 'custom', title: '自定义要求', zh: `${customParts.positive}。`, en: `${customParts.positive}.` });
+        return { matchedPack: matched, sections, extra, isDirectMediaPrompt: true, isMj };
       }
 
-      const subjectZh = matched?.subjectZh || `主体为「${idea}」，写清轮廓、姿态与表面自然纹理，人物或动物神态松弛真实，不刻意摆拍。`;
-      const subjectEn = matched?.subjectEn || `Subject: ${idea}, authentic unposed posture, crisp silhouette, honest tactile surface texture.`;
-      const envZh = `${matched?.envZh || `交代具体发生的环境物件与光线来向：近处留少量自然遮挡物，中景稳妥托住主体，背景保持适度简化不抢戏。`}${boosterZh ? `细节融入${boosterZh}。` : ''}`;
-      const envEn = `${matched?.envEn || `Grounded real-world setting with subtle foreground depth and quiet uncluttered background.`}${boosterEn ? ` ${boosterEn}.` : ''}`;
-      const compZh = `${comp.zh}；${matched?.beatsZh || '利用环境线条引导视线落向主体，留出干净呼吸空间。'}画幅比例 ${ratio.id}。`;
+      const subjectZh = matched?.subjectZh || `${idea}，轮廓清晰，姿态与神态松弛自然，表面纹理真实。`;
+      const subjectEn = matched?.subjectEn || `${idea}, unposed natural posture, crisp silhouette, honest tactile surface texture.`;
+      const envZh = `${matched?.envZh || '真实环境物件交代明确，前景留轻微遮挡纵深，背景简洁不抢主体。'}${boosterZh ? `${boosterZh}。` : ''}`;
+      const envEn = `${matched?.envEn || 'Grounded real-world setting with subtle foreground depth and clean background.'}${boosterEn ? ` ${boosterEn}.` : ''}`;
+      const compZh = `${comp.zh}，${matched?.beatsZh || '视线沿自然线条落向主体，留出舒服呼吸空间，'}画幅比例 ${ratio.id}。`;
       const compEn = `${comp.en}, ${matched?.beatsEn || 'natural leading lines guiding eye cleanly to the focal subject'}.`;
-      const styleZh = `${style.zh}${target.id !== 'general' ? `（适配${target.zh.split('（')[0]}）` : ''}，色彩克制自然，高光不过曝、暗部留层次。`;
+      const styleZh = `${style.zh}，色彩克制自然，高光不过曝、暗部留层次。`;
       const styleEn = isMj
-        ? `${style.en}${isSd ? ', finely textured' : ''} ${mjFlag}`.replace(/\s+/g, ' ').trim()
+        ? `${style.en} ${mjFlag}`.replace(/\s+/g, ' ').trim()
         : `${style.en}${isSd ? ', detailed natural lighting, sharp focus' : ', honest natural color balance'}.`;
 
       const sections = level === 'standard'
@@ -248,121 +476,51 @@ window.PromptEngine = (function () {
             { key: 'subject', title: '主体与状态', zh: subjectZh, en: subjectEn },
             { key: 'env', title: '环境与光线', zh: envZh, en: envEn },
             { key: 'comp', title: '景别与构图', zh: compZh, en: compEn },
-            { key: 'style', title: '风格与模型参数', zh: styleZh, en: styleEn }
+            { key: 'style', title: '风格与参数', zh: styleZh, en: styleEn }
           ]
         : [
             { key: 'subject', title: '主体与状态', zh: subjectZh, en: subjectEn },
             { key: 'env', title: '环境与光线', zh: envZh, en: envEn },
             { key: 'comp', title: '景别与构图', zh: compZh, en: compEn },
-            { key: 'micro', title: '材质细节与自然瑕疵', zh: matched?.microZh || '保留真实材质的细小纹理与岁月痕迹（木纹、布料折痕、皮肤微理、柔和接触阴影），拒绝塑料光滑感。', en: matched?.microEn || 'Honest surface micro-texture and small lived-in imperfections—grain, faint creases, realistic contact shadows, zero sterile sheen.' },
-            { key: 'style', title: '风格与模型参数', zh: styleZh, en: styleEn },
-            { key: 'color', title: '色调与层次控制', zh: '主色克制、低饱和度，以少量局部暖光或点缀色拉出明暗秩序，保持自然空气透视。', en: 'Restrained desaturated palette, gentle tonal roll-off, subtle warm practical accent against cool neutral ambient depth.' }
+            { key: 'micro', title: '材质细节与瑕疵', zh: matched?.microZh || '保留木纹、布料折痕、皮肤微理和柔和接触阴影，拒绝塑料光滑感。', en: matched?.microEn || 'Authentic grain, faint creases, realistic contact shadows, zero sterile plastic sheen.' },
+            { key: 'style', title: '风格与参数', zh: styleZh, en: styleEn },
+            { key: 'color', title: '色调与层次', zh: '主色低饱和克制，以少量局部暖光拉出明暗秩序与自然空气透视。', en: 'Restrained desaturated palette, gentle tonal roll-off, subtle warm accent against cool ambient depth.' }
           ];
 
-      if (customParts.positive) {
-        sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customParts.positive}。`, en: `${customParts.positive}.` });
-      }
-      return { matchedPack: matched, sections, extra };
+      if (customParts.positive) sections.push({ key: 'custom', title: '自定义要求', zh: `${customParts.positive}。`, en: `${customParts.positive}.` });
+      return { matchedPack: matched, sections, extra, isDirectMediaPrompt: true, isMj };
     }
 
-    // ─── COPYWRITING: DAILY TWEET MODE ───
-    if (isDaily) {
-      const persona = getOpt('persona');
-      const topic = getOpt('topic');
-      const channel = getOpt('channel');
-      const rhythm = getOpt('rhythm');
-      const voiceRule = personaVoiceGuide(persona.id, customPersona);
-      const personaDisplay = (persona.id === 'custom' && customPersona) ? customPersona : persona.zh;
-
-      if (level === 'basic') {
-        const sections = [
-          { key: 'task', title: '写作任务', zh: `请帮我写一条发在「${channel.zh}」的${topic.zh}。\n素材想法：${idea}。\n人物设定：${personaDisplay}（${voiceRule}）。` },
-          { key: 'tone', title: '语气与禁忌', zh: `节奏按「${rhythm.zh}」来写${boosterZh ? `，并做到：${boosterZh}` : ''}。不要像广告，也不要在结尾总结大道理。` }
-        ];
-        if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customReq}。` });
-        return { matchedPack: null, sections, extra: null };
-      }
-
-      const roleZh = `请代入这个人物来写一条能直接发出去的推文：\n人设：${personaDisplay}\n语气特征：${voiceRule}`;
-      const sceneZh = `发布平台：${channel.zh}｜主题：${topic.zh}\n原始素材：${idea}\n写法要求：把情绪落到具体时间、动作或一个小物件上，不要直接喊“好开心”“好累”“好治愈”。`;
-      const craftZh = `节奏控制：${rhythm.zh}。允许短句换气和不那么工整的口语停顿，整条控制在适合「${channel.zh}」顺眼阅读的长度。${boosterZh ? `\n额外要求：${boosterZh}。` : ''}`;
-      const banZh = '严禁出现以下 AI 味句式和网感套话：谁懂啊、姐妹们、绝绝子、治愈感拉满、烟火气满满、不仅…更是…、在快节奏的时代里、悄悄告诉你、生活明朗。结尾直接停在画面或一句轻描淡写上，禁止强行升华。';
-
-      const sections = level === 'standard'
-        ? [
-            { key: 'role', title: '人物设定与口吻', zh: roleZh },
-            { key: 'scene', title: '素材与切入点', zh: sceneZh },
-            { key: 'craft', title: '节奏与格式', zh: craftZh },
-            { key: 'ban', title: '去 AI 味禁忌', zh: banZh }
-          ]
-        : [
-            { key: 'role', title: '人物设定与口吻', zh: roleZh },
-            { key: 'scene', title: '素材与切入点', zh: sceneZh },
-            { key: 'detail', title: '生活细节锚点', zh: '至少保留 2 个只属于「今天这次经历」的微小真实细节（例如气温、声音、价格、手里提的东西、手机电量或某个路人动作）。' },
-            { key: 'craft', title: '节奏与多版本输出', zh: `${craftZh}\n请一次给出 2 版：A 版偏极简留白（适合配图），B 版略带口语叙述感。` },
-            { key: 'ban', title: '去 AI 味禁忌', zh: banZh }
-          ];
-
-      if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customReq}。` });
-      return {
-        matchedPack: null,
-        sections,
-        extra: {
-          label: '初稿太像 AI 时可以这样追问',
-          zh: '“把形容词删掉一半，去掉像作文结尾的最后一句，读起来要像我刚放下手机随手敲的。”'
-        }
-      };
-    }
-
-    // ─── COPYWRITING: MARKETING PROMO MODE ───
+    // ─── COPYWRITING: DIRECT READY-TO-POST COPY (小红书 / 微博 / INS / 朋友圈) ───
     if (domainKey === 'marketing') {
-      const platform = getOpt('platform');
-      const audience = getOpt('audience');
-      const goal = getOpt('goal');
-      const tone = getOpt('tone');
-
-      if (level === 'basic') {
-        const sections = [
-          { key: 'task', title: '推广任务', zh: `请写一篇发在「${platform.zh}」的内容，主题：${idea}。受众是${audience.zh}，目标是${goal.zh}。` },
-          { key: 'style', title: '语气与交付', zh: `语气：${tone.zh}。请给 3 个平实抓人的标题和 1 篇可直接发出的正文${boosterZh ? `（注意：${boosterZh}）` : ''}。` }
-        ];
-        if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customReq}。` });
-        return { matchedPack: matched, sections, extra: null };
+      if (isDaily) {
+        return buildDailyPost({
+          idea,
+          matched,
+          level,
+          persona: getOpt('persona'),
+          topic: getOpt('topic'),
+          channel: getOpt('channel'),
+          rhythm: getOpt('rhythm'),
+          activeBoosterIds,
+          customReq,
+          customPersona
+        });
       }
-
-      const roleZh = `请你以熟悉「${platform.zh}」内容生态的真实操盘手身份撰写，写作习惯是讲人话、摆事实、少用形容词。`;
-      const contextZh = `推广内容：${idea}\n目标人群：${audience.zh}｜目标：${goal.zh}\n人群顾虑：${matched?.envZh || '先想清楚这类人犹豫不想买/不想试的 2 个真实原因。'}\n核心讲法：${matched?.subjectZh || '把参数翻成日常能感受到的具体差别。'}`;
-      const structureZh = `建议结构：\n1）3 个不同角度的标题（痛点直说 / 具体反差 / 真实体验），避免夸张标题党；\n2）正文脉络：${matched?.beatsZh || '具体场景切入 → 真实体验细节 → 适合谁/不适合谁 → 清晰的下一步动作'}；\n3）3–5 个精准搜索词标签。`;
-      const banZh = `调性保持「${tone.zh}」。禁用套话：重磅来袭、极致体验、赋能、天花板、谁懂啊、绝绝子、闭眼入。多用短句、动词和具体数字。${boosterZh ? `\n额外要求：${boosterZh}。` : ''}`;
-
-      const sections = level === 'standard'
-        ? [
-            { key: 'role', title: '身份与视角', zh: roleZh },
-            { key: 'context', title: '人群与卖点拆解', zh: contextZh },
-            { key: 'structure', title: '内容结构与交付', zh: structureZh },
-            { key: 'ban', title: '去硬广味约束', zh: banZh }
-          ]
-        : [
-            { key: 'role', title: '身份与视角', zh: roleZh },
-            { key: 'context', title: '人群与卖点拆解', zh: contextZh },
-            { key: 'structure', title: '内容结构与交付', zh: structureZh },
-            { key: 'trust', title: '信任感与反套路细节', zh: matched?.microZh || '补充 1 句坦诚的使用边界（比如它不适合哪类需求），并提供低门槛体验或验证方式，比夸大宣传更有说服力。' },
-            { key: 'ban', title: '去硬广味与合规', zh: banZh },
-            { key: 'exec', title: '配图与发布备注', zh: '附 1–2 条无需棚拍也能出片的实拍配图思路（光线、景别、画面重点）以及适合互动置顶的 1 句补充说明。' }
-          ];
-
-      if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customReq}。` });
-      return {
-        matchedPack: matched,
-        sections,
-        extra: {
-          label: '初稿出来后推荐追问',
-          zh: matched?.extraZh || '“删掉里面所有像宣传单的句子，把太满的承诺改平实一点，保留最关键的 1 个真实画面。”'
-        }
-      };
+      return buildPromoCopy({
+        idea,
+        matched,
+        level,
+        platform: getOpt('platform'),
+        audience: getOpt('audience'),
+        goal: getOpt('goal'),
+        tone: getOpt('tone'),
+        activeBoosterIds,
+        customReq
+      });
     }
 
-    // ─── STORY ───
+    // ─── STORY (Keep structured AI prompt, elevated literary quality) ───
     const genre = getOpt('genre');
     const pov = getOpt('pov');
     const mood = getOpt('mood');
@@ -370,43 +528,62 @@ window.PromptEngine = (function () {
 
     if (level === 'basic') {
       const sections = [
-        { key: 'idea', title: '灵感与题材', zh: `以「${idea}」为核心灵感，写一篇「${genre.zh}」故事（${length.zh}）。` },
-        { key: 'style', title: '视角与基调', zh: `${pov.zh}，基调「${mood.zh}」，开篇直接进场景${boosterZh ? `，并加入：${boosterZh}` : ''}。` }
+        { key: 'core', title: '故事核与体裁', zh: `【故事核】${idea}\n【体裁与篇幅】${genre.zh}｜${length.zh}` },
+        { key: 'style', title: '视角与基调', zh: `【视角与基调】${pov.zh}｜${mood.zh}${boosterZh ? `｜要求：${boosterZh}` : ''}。开篇直接切入具体场景，结尾克制留白。` }
       ];
-      if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customReq}。` });
+      if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `【附加约束】${customReq}` });
       return { matchedPack: matched, sections, extra: null };
     }
 
-    const worldZh = `核心灵感：${idea}\n题材：${genre.zh}\n环境开篇：${matched?.envZh || '前 200 字内直接用天气、声音和具体物件带读者走进现场，不写大段背景说明。'}`;
-    const charZh = matched?.subjectZh || '主角要有具体的当下目标和一个真实的小缺点；配角不必交代履历，靠两句对话和一个微动作立住。';
-    const plotZh = `篇幅与节奏（${length.zh}）：${matched?.beatsZh || '意外切入 → 行动遇阻 → 做出带代价的选择 → 留白收尾。'}`;
-    const styleZh = `视角与文风：${pov.zh}，基调「${mood.zh}」。用动作代替情绪形容词（不写“他很难过”，写他做了什么）。${boosterZh ? `\n加料要求：${boosterZh}。` : ''}`;
+    const coreZh = `【故事核与开场】以「${idea}」为核心事件（${genre.zh}，${length.zh}）。前 150 字内直接从具体动作、天气或一声声响切入现场，禁止写大段背景说明。`;
+    const charZh = `【人物与内驱】${matched?.subjectZh || '主角须有明确眼下目标与一个不讨巧却真实的小缺点；配角不写履历，用一两句带潜台词的对话和一个小动作立住。'}`;
+    const envZh = `【场景与感官】${matched?.envZh || '选取一处具体可感的狭小或有秩序的空间，用光线变化、气味和器物磨损状态建立氛围。'}`;
+    const plotZh = `【起承转合节奏】${matched?.beatsZh || '起（异常细节打破日常）→ 承（主角行动遇阻、信息差扩大）→ 转（付出微小代价做出选择）→ 合（收束情绪、留白余韵）。'}`;
+    const ruleZh = `【视角与文风红线】采用${pov.zh}，整体基调「${mood.zh}」。坚持“用动作展示情绪”（不写“他很难过”，写他把水杯放回原位时停顿了两秒）。严禁堆砌网感套话和结尾说教点题。${boosterZh ? `\n补充技巧：${boosterZh}。` : ''}`;
 
     const sections = level === 'standard'
       ? [
-          { key: 'world', title: '场景与开篇', zh: worldZh },
-          { key: 'char', title: '人物与动机', zh: charZh },
-          { key: 'plot', title: '结构脉络', zh: plotZh },
-          { key: 'style', title: '视角与写法', zh: styleZh }
+          { key: 'core', title: '故事核与开场', zh: coreZh },
+          { key: 'char', title: '人物与内驱', zh: charZh },
+          { key: 'env', title: '场景与感官', zh: envZh },
+          { key: 'plot', title: '起承转合节奏', zh: plotZh },
+          { key: 'rule', title: '视角与文风红线', zh: ruleZh }
         ]
       : [
-          { key: 'world', title: '场景与开篇', zh: worldZh },
-          { key: 'char', title: '人物与动机', zh: charZh },
-          { key: 'arc', title: '物件呼应与伏笔', zh: matched?.microZh || '设计 1 件贯穿全文的小物件，在开头、转折、结尾各出现一次且含义微变，让人物变化落在细节里。' },
-          { key: 'plot', title: '结构脉络', zh: plotZh },
-          { key: 'style', title: '视角与写法', zh: styleZh },
-          { key: 'craft', title: '文风避坑', zh: '每段对话尽量留出潜台词；避免陈词滥调和结尾说教式点题；可先给简短分场提纲再落正文。' }
+          { key: 'core', title: '故事核与开场', zh: coreZh },
+          { key: 'char', title: '人物与内驱', zh: charZh },
+          { key: 'env', title: '场景与感官', zh: envZh },
+          { key: 'prop', title: '核心意象与三次呼应', zh: `【意象呼应】${matched?.microZh || '设计 1 件贯穿全文的旧物件，在开篇、转折、结尾各出现一次，且每次含义递进或反转。'}` },
+          { key: 'plot', title: '起承转合节奏', zh: plotZh },
+          { key: 'plan', title: '分场提纲前置', zh: '【写作步骤】请先用 4–6 行列出分场提纲（每场写清“地点 + 冲突动作 + 信息变化”），自检人物动机无漏洞后再展开正文精写。' },
+          { key: 'rule', title: '视角与文风红线', zh: ruleZh }
         ];
 
-    if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `附加要求：${customReq}。` });
+    if (customReq) sections.push({ key: 'custom', title: '自定义要求', zh: `【附加约束】${customReq}` });
     return {
       matchedPack: matched,
       sections,
       extra: {
-        label: '打磨初稿推荐追问',
-        zh: matched?.extraZh || '“删掉直接解释人物心情的句子，把转折处的画面放慢写细，结尾多留一点没说完的余地。”'
+        label: '初稿写完后推荐打磨追问',
+        zh: matched?.extraZh || '“删掉所有直接总结人物情绪或点明中心思想的句子，把转折处的对话改短一半，留一点没说完的余地。”'
       }
     };
+  }
+
+  // Build clean combined Positive + Negative prompt without segmented headers
+  function mergePromptWithNegative({ positiveText, negativeText, domainKey, isMj, lang }) {
+    const pos = String(positiveText || '').trim();
+    const neg = String(negativeText || '').trim();
+    if (!neg || (domainKey !== 'image' && domainKey !== 'video')) return pos;
+
+    if (isMj && lang !== 'zh') {
+      const cleanNegEn = neg.replace(/^(EN:\s*)/i, '').trim();
+      return `${pos} --no ${cleanNegEn}`;
+    }
+    if (lang === 'en') {
+      return `${pos} Avoid: ${neg}.`;
+    }
+    return `${pos} 避免：${neg}。`;
   }
 
   return {
@@ -414,6 +591,7 @@ window.PromptEngine = (function () {
     getSharedCloudLexicon,
     getMergedDomain,
     getAllOptionValues,
-    expand
+    expand,
+    mergePromptWithNegative
   };
 })();

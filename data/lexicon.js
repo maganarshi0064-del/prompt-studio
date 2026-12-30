@@ -385,13 +385,13 @@ window.PROMPT_LEXICON = {
 
     marketing: {
       name: '文案推荐',
-      supportsLang: false,
-      placeholder: '例如：一款主打零糖低卡的桂花乌龙气泡茶，想在夏季做新品推广',
-      dailyPlaceholder: '例如：周五下班提前十分钟走到地铁口，买到了一杯刚出炉的烤红薯',
-      tip: '好文案不靠喊“谁懂啊”“绝绝子”。给具体时间、小物件和真实动作，让 AI 学着留白，就能明显去 AI 味。',
-      dailyTip: '日常推文的关键是「像真人随手发」，少用排比句，结尾不要强行升华大道理。填入人设越具体，语气越自然。',
+      supportsLang: true,
+      placeholder: '例如：一款主打零糖低卡的桂花乌龙气泡茶，夏季新品 6 元/罐',
+      dailyPlaceholder: '例如：周五下班提前十分钟走到地铁口，买到了一杯热乎的烤红薯',
+      tip: '直接生成可复制发布的小红书、微博、Instagram 或朋友圈成稿文案（不再输出提示词）。',
+      dailyTip: '按你选的人设和平台节奏，直接写出像真人随手发的日常推文；切换「中 / EN / 双语」可轻松发 INS。',
       examples: [
-        '一款主打零糖低卡的桂花乌龙气泡茶，想在夏季做新品推广',
+        '一款主打零糖低卡的桂花乌龙气泡茶，夏季新品上线',
         '面向独居年轻人的静音桌面迷你咖啡机，定价 299 元',
         '社区烘焙店周末推出手工可颂买一送一活动',
         '帮大学生整理期末笔记的轻量效率工具，免费试用'
@@ -405,43 +405,43 @@ window.PROMPT_LEXICON = {
       options: [
         {
           key: 'platform',
-          label: '投放渠道',
+          label: '发布平台',
           values: [
             { id: 'xhs', zh: '小红书图文' },
-            { id: 'douyin', zh: '抖音 / 视频号短视频口播' },
-            { id: 'wechat', zh: '微信公众号推文' },
-            { id: 'moments', zh: '朋友圈 / 社群私域' },
-            { id: 'landing', zh: '产品详情 / 落地页' }
+            { id: 'weibo', zh: '微博' },
+            { id: 'ins', zh: 'Instagram（INS）' },
+            { id: 'moments', zh: '微信朋友圈 / 社群' },
+            { id: 'douyin', zh: '抖音 / 视频号口播' }
           ]
         },
         {
           key: 'audience',
           label: '目标受众',
           values: [
-            { id: 'young_pro', zh: '22–35 岁职场青年' },
-            { id: 'genz', zh: '18–24 岁大学生与年轻人' },
-            { id: 'family', zh: '注重品质的家庭/父母' },
-            { id: 'lifestyle', zh: '讲究实用审美的城市白领' }
+            { id: 'young_pro', zh: '职场青年 / 通勤族' },
+            { id: 'genz', zh: '大学生 / 年轻玩家' },
+            { id: 'family', zh: '注重品质的家庭' },
+            { id: 'lifestyle', zh: '喜欢实用审美的白领' }
           ]
         },
         {
           key: 'goal',
-          label: '核心目标',
+          label: '内容侧重',
           values: [
-            { id: 'viral', zh: '自然种草与收藏分享' },
-            { id: 'convert', zh: '促进点击下单与转化' },
-            { id: 'brand', zh: '记住品牌特点与口吻' },
-            { id: 'lead', zh: '引导加微 / 到店核销' }
+            { id: 'viral', zh: '自然种草与收藏' },
+            { id: 'convert', zh: '引导下单或尝鲜' },
+            { id: 'brand', zh: '突出质感与特色' },
+            { id: 'lead', zh: '引导私信 / 到店' }
           ]
         },
         {
           key: 'tone',
-          label: '表达调性',
+          label: '语气口吻',
           values: [
-            { id: 'authentic', zh: '熟人真实安利，不硬吹' },
-            { id: 'restrained', zh: '克制平实，讲具体细节' },
-            { id: 'contrast', zh: '痛点切入，前后对比清晰' },
-            { id: 'data', zh: '客观测评，用数字说话' }
+            { id: 'authentic', zh: '熟人真实安利' },
+            { id: 'restrained', zh: '克制平实、重细节' },
+            { id: 'contrast', zh: '直击痛点、前后对比' },
+            { id: 'data', zh: '客观理性、重体验' }
           ]
         }
       ],
@@ -475,11 +475,11 @@ window.PROMPT_LEXICON = {
           key: 'channel',
           label: '发布平台',
           values: [
-            { id: 'moments', zh: '微信朋友圈' },
             { id: 'xhs', zh: '小红书图文' },
-            { id: 'jike', zh: '微博 / 即刻' },
-            { id: 'x', zh: 'X / Twitter 短推' },
-            { id: 'bili', zh: 'B站动态' }
+            { id: 'weibo', zh: '微博' },
+            { id: 'ins', zh: 'Instagram（INS）' },
+            { id: 'moments', zh: '微信朋友圈' },
+            { id: 'bili', zh: 'B站动态 / 即刻' }
           ]
         },
         {
@@ -487,82 +487,93 @@ window.PROMPT_LEXICON = {
           label: '表达节奏',
           values: [
             { id: 'short', zh: '短句留白、点到为止' },
-            { id: 'detail', zh: '白描小物件与具体时间' },
-            { id: 'wry', zh: '带一点自嘲和口语停顿' },
-            { id: 'calm', zh: '平静克制、不讲大道理' }
+            { id: 'detail', zh: '白描小物件与时间' },
+            { id: 'wry', zh: '带一点自嘲和口语感' },
+            { id: 'calm', zh: '平静克制、不讲道理' }
           ]
         }
       ],
       boosterGroups: [
-        { id: 'hook', label: '标题与开篇' },
-        { id: 'body', label: '内容与互动' },
-        { id: 'safe', label: '合规与去 AI 味' }
+        { id: 'hook', label: '标题与开头' },
+        { id: 'body', label: '互动与配图' },
+        { id: 'safe', label: '风格约束' }
       ],
       boosters: [
-        { id: 'ab_titles', group: 'hook', zh: '给出 3 个不同切口标题' },
-        { id: 'no_hype', group: 'safe', zh: '禁用“谁懂啊/绝绝子/赋能”' },
-        { id: 'short_lines', group: 'body', zh: '短句换行适合手机阅读' },
-        { id: 'comments', group: 'body', zh: '附 2 条自然评论区暖场话' },
-        { id: 'visual', group: 'body', zh: '附 1 条克制的配图建议' },
-        { id: 'compare', group: 'hook', zh: '补充旧习惯/痛点真实对比' },
-        { id: 'compliance', group: 'safe', zh: '规避广告法绝对化用词' },
-        { id: 'no_preach', group: 'safe', zh: '结尾留白、严禁强行升华' }
+        { id: 'ab_titles', group: 'hook', zh: '顶部附 3 个备选标题' },
+        { id: 'compare', group: 'hook', zh: '加入前后对比细节' },
+        { id: 'short_lines', group: 'body', zh: '短句分段易读' },
+        { id: 'comments', group: 'body', zh: '附评论区互动话术' },
+        { id: 'visual', group: 'body', zh: '附实拍配图建议' },
+        { id: 'no_hype', group: 'safe', zh: '克制去硬广味' },
+        { id: 'no_preach', group: 'safe', zh: '结尾自然收住不喊口号' }
       ],
       dailyBoosterGroups: [
-        { id: 'voice', label: '口吻与节奏' },
-        { id: 'detail', label: '真实细节' },
-        { id: 'safe', label: '去 AI 味铁律' }
+        { id: 'voice', label: '节奏与篇幅' },
+        { id: 'detail', label: '画面与互动' },
+        { id: 'safe', label: '去 AI 味' }
       ],
       dailyBoosters: [
-        { id: 'short_lines', group: 'voice', zh: '短句换气、控制 80–160 字' },
-        { id: 'three_versions', group: 'voice', zh: '一次给 3 版不同长短草稿' },
-        { id: 'light_humor', group: 'voice', zh: '留一点不刻意的冷幽默' },
-        { id: 'object_anchor', group: 'detail', zh: '必须落在一个具体小物件/时间上' },
-        { id: 'photo_tip', group: 'detail', zh: '附 1 条随手拍构图小建议' },
-        { id: 'no_hype', group: 'safe', zh: '禁用“谁懂啊/治愈感拉满/绝绝子”' },
-        { id: 'no_preach', group: 'safe', zh: '结尾严禁总结道理或鸡汤升华' },
-        { id: 'no_emoji_spam', group: 'safe', zh: '克制使用 Emoji（最多 1 个或不用）' }
+        { id: 'short_lines', group: 'voice', zh: '短句换行有呼吸感' },
+        { id: 'three_versions', group: 'voice', zh: '附一版更短配图句' },
+        { id: 'light_humor', group: 'voice', zh: '带一点轻冷幽默' },
+        { id: 'object_anchor', group: 'detail', zh: '自然融入时间与小细节' },
+        { id: 'photo_tip', group: 'detail', zh: '附随手拍构图建议' },
+        { id: 'no_hype', group: 'safe', zh: '零网感套话' },
+        { id: 'no_preach', group: 'safe', zh: '结尾留白不鸡汤' },
+        { id: 'no_emoji_spam', group: 'safe', zh: '克制不用花哨 Emoji' }
       ],
       scenePacks: [
         {
           id: 'mkt_food',
           label: '食品饮品',
           keywords: ['茶', '气泡', '饮料', '咖啡', '零食', '烘焙', '可颂', '蛋糕', '饮品', '美食'],
-          subjectZh: '重点写清第一口味道、甜度/气感、配料表真实亮点和适合饮用的具体时刻（午后犯困、吃完重口外卖）。',
-          envZh: '切中“想喝点有味道的又怕腻怕胖”的日常选择焦虑。',
-          beatsZh: '具体场景起头 → 口感与配料细节拆解 → 饮用建议或尝鲜方式。',
-          microZh: '用真实口感对比和配料前三位说话，不空喊“好喝到哭”。',
-          extraZh: '“请再给一版 60 字以内的朋友圈随手配文版本，像刚拍完饮料顺手发的。”'
+          subjectZh: '冰镇开盖那一刻香气很清爽，入口不腻、喝完嘴里没有粘糊糊的甜感，下午三点犯困或者吃完重口午饭来一口刚刚好。',
+          subjectEn: 'Crisp on the first sip, light and clean without any heavy syrupy aftertaste—easy to reach for during a slow afternoon.',
+          envZh: '平时想喝点带味道的，又怕太甜太腻；试了一圈下来，这种清爽耐喝的反而最常留在桌面手边。',
+          beatsZh: '味道干净、负担轻，放办公室冰箱或出门随手塞包里都合适。',
+          tagsZh: ['#好喝不腻', '#日常饮品', '#美食分享', '#下午茶灵感'],
+          tagsEn: ['#dailybrew', '#refreshingdrink', '#minimalfood', '#smallpleasures'],
+          microZh: '实拍建议：靠窗自然光拍杯壁水珠或冰块特写，桌面只留这一件主体。',
+          extraZh: '评论区暖场：“你们平时下午犯困更爱喝冰美式还是带气泡的茶？”'
         },
         {
           id: 'mkt_gadget',
           label: '小家电与数码',
           keywords: ['咖啡机', '家电', '耳机', '数码', '静音', '迷你', '桌面', '智能', '喂食器', '硬件'],
-          subjectZh: '用具体数字（桌面占地、运行声音、清洗耗时、单次成本）讲清楚它省掉了哪一件烦人事。',
-          envZh: '围绕“租房地方小、怕吵到人、买回来吃灰”的真实顾虑展开。',
-          beatsZh: '吐槽旧麻烦 → 实测前后对比 → 算清日常成本账 → 适不适合买的坦诚结论。',
-          microZh: '主动说清 1 个它不适合的人群，反而更能赢得信任。',
-          extraZh: '“把功能说明改成 30 秒口播节奏，前 3 秒直接抛出日常麻烦。”'
+          subjectZh: '占地不到一张 A4 纸，早上开机声音克制不吵人，操作就一两步，用完冲一下滤网就收好，不会沦为台面吃灰摆设。',
+          subjectEn: 'Compact enough for a tight desk, quiet in the early morning, and simple enough to clean in under a minute.',
+          envZh: '以前租房空间小，买大家电嫌占地方、点外卖又贵又慢；换了这种顺手的桌面小件，每天早起确实省心不少。',
+          beatsZh: '省下的不是多夸张的大钱，而是每天早上不用等待、也不用担心吵醒室友的那点轻松。',
+          tagsZh: ['#桌面好物', '#独居生活', '#实用小家电', '#生活效率'],
+          tagsEn: ['#desksetup', '#smallappliances', '#simpleliving', '#dailygear'],
+          microZh: '实拍建议：拍一张放手边比例对比图（旁边放普通马克杯），顺便留 3 秒真实环境音。',
+          extraZh: '评论区暖场：“小户型/租房党觉得桌面最不能省的一件小家电是什么？”'
         },
         {
           id: 'mkt_store',
           label: '线下门店活动',
           keywords: ['门店', '烘焙店', '咖啡店', '餐厅', '买一送一', '周末', '探店', '到店', '核销'],
-          subjectZh: '点清出炉时间、推荐单品、具体位置和活动截至日期，让人看完就知道怎么去、会不会跑空。',
-          envZh: '面向附近住户和周末出门人群“不想踩雷排队”的心理。',
-          beatsZh: '直给福利与时间 → 写招牌单品细节 → 补齐路线、营业时段和核销提醒。',
-          microZh: '带入附近地标或地铁口，提醒早到或错峰时段。',
-          extraZh: '“再压缩出一版 30 字的微信群通知版本。”'
+          subjectZh: '刚出炉那一批外皮酥脆、切开层理分明，热着吃带着淡淡黄油麦香；这次周末活动正好趁早上人少顺路带两份。',
+          subjectEn: 'Fresh from the oven with crisp flaky layers and a warm buttery aroma—worth stopping by early before the weekend rush.',
+          envZh: '周末不想去大商场排长队，在社区街角找家安静小店打包一份早点回家慢慢吃，舒服很多。',
+          beatsZh: '去之前建议留意出炉时段，想挑齐口味尽量上午早点去，顺手拉上住附近的朋友刚好拼单。',
+          tagsZh: ['#周末去哪儿', '#社区小店', '#烘焙探店', '#面包脑袋'],
+          tagsEn: ['#neighborhoodbakery', '#weekendmorning', '#freshbaked', '#localfind'],
+          microZh: '实拍建议：拍店门口街景 + 手拿牛皮纸袋刚出炉的特写，自然光线不用滤镜。',
+          extraZh: '评论区暖场：“有没有同样喜欢周末一早去买刚出炉面包的朋友？”'
         },
         {
           id: 'mkt_tool',
           label: '软件与效率工具',
           keywords: ['工具', 'App', '软件', '笔记', '复习', '效率', '课程', '插件', '网站', 'AI'],
-          subjectZh: '写清以前卡在哪一步、现在省了几步操作、零学习成本怎么先试起来。',
-          envZh: '面对“收藏夹吃灰、临近截止日期焦头烂额、工具太重不想学”的真实状态。',
-          beatsZh: '具体焦灼时刻 → 三步实际演示 → 免费上手入口。',
-          microZh: '少用“重塑效率”“赋能学习”这类大词，多用动词讲动作。',
-          extraZh: '“删掉像产品手册的句子，改成用真实使用场景讲清它的好处。”'
+          subjectZh: '界面干净没有一堆花里胡哨的弹窗，打开就能直接用，把原本散落在好几个地方的碎片资料理顺成一条清晰目录。',
+          subjectEn: 'Clean, zero-clutter workflow that opens fast and brings scattered notes into one calm, searchable view.',
+          envZh: '试过不少功能大而全的软件，最后往往花两小时研究怎么配置、没开始干活就先放弃了；轻一点的工具反而能坚持天天用。',
+          beatsZh: '上手基本零门槛，先拿一个手头正在进行的小任务试 3 分钟，顺手了再慢慢搬更多东西进来。',
+          tagsZh: ['#实用工具', '#效率分享', '#极简软件', '#宝藏网站'],
+          tagsEn: ['#productivitytools', '#minimalworkflow', '#usefulapp', '#worksmart'],
+          microZh: '实拍建议：手机或电脑直拍真实使用画面，配一句简洁大白话标注最省事的那一步。',
+          extraZh: '评论区暖场：“你用最久、从来没卸载过的一个轻量化小工具是什么？”'
         }
       ]
     },
@@ -571,7 +582,7 @@ window.PROMPT_LEXICON = {
       name: '故事创作',
       supportsLang: false,
       placeholder: '例如：一只总爱偷听人类秘密的老橘猫，某天在楼道发现一封三十年前的信',
-      tip: '好故事避免让角色直接把情绪“说出来”。多给手部小动作、天气和物件变化，留白往往比煽情更有力。',
+      tip: '故事栏保持高质量 AI 创作提示词模式：先锁人物目标与场景细节，再要求 AI 避开煽情套话、留白收尾。',
       examples: [
         '一只总爱偷听人类秘密的老橘猫，某天在楼道发现一封三十年前的信',
         '时间能像零钱一样拆零交易的小镇，修表匠替陌生人留住了一个傍晚',

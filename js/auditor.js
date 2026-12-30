@@ -176,23 +176,38 @@ window.PromptAuditor = (function () {
           });
         }
       }
-    } else if (domainKey === 'marketing' && copyMode === 'daily') {
-      const hasPersona = /人设|语气|口吻|人物设定/.test(content);
-      const hasDetail = /物件|时间|动作|细节|场景|素材/.test(content);
-      if (hasPersona && hasDetail) {
-        checks.push({ status: 'ok', title: '推文骨架完整', detail: '已明确人设语气与具体生活锚点。' });
+    } else if (domainKey === 'marketing') {
+      const hasLineBreak = /\n/.test(content);
+      const hasTags = /#[^\s#]+/.test(content);
+      if (copyMode === 'daily') {
+        if (content.length >= 16 && content.length <= 420) {
+          checks.push({ status: 'ok', title: '推文成稿可直接发布', detail: '口吻自然克制，长度适合手机一屏浏览。' });
+        } else {
+          score -= 8;
+          checks.push({
+            status: 'warn',
+            title: content.length < 16 ? '推文偏短' : '推文偏长',
+            detail: content.length < 16 ? '可稍微补一句时间或动作画面。' : '建议压短到 1–2 段短句更有呼吸感。',
+            fixId: content.length < 16 ? 'expand_standard' : 'shrink_basic',
+            fixLabel: content.length < 16 ? '一键补写' : '一键压短'
+          });
+        }
       } else {
-        score -= 10;
-        checks.push({
-          status: 'warn',
-          title: '缺少人设或生活细节锚点',
-          detail: '加上具体时间或小物件，语气更像真人随手发。',
-          fixId: 'add_anchor',
-          fixLabel: '一键补锚点'
-        });
+        if (hasLineBreak && (hasTags || selectedOptions?.platform === 'moments' || selectedOptions?.platform === 'douyin')) {
+          checks.push({ status: 'ok', title: '成稿排版贴合平台', detail: '分段清晰，可直接复制发布。' });
+        } else {
+          score -= 8;
+          checks.push({
+            status: 'warn',
+            title: '缺少适合平台的标签或分段',
+            detail: '建议换行留白或加上 2–4 个自然话题标签。',
+            fixId: 'add_tags',
+            fixLabel: '一键补标签'
+          });
+        }
       }
     } else {
-      checks.push({ status: 'ok', title: '结构完整', detail: '目标、场景与限制条件均已交代。' });
+      checks.push({ status: 'ok', title: '故事提示词结构完整', detail: '故事核、人物、场景、节奏与避坑红线齐全。' });
     }
 
     // 2. Semantic / Parameter conflicts
@@ -337,6 +352,10 @@ window.PromptAuditor = (function () {
     if (fixId === 'add_anchor') {
       out = `${out.trim()}\n补充要求：至少落在一个具体时间点或日常小物件上（例如天气、手里拿的东西或桌面细节），让语气更真实。`;
       return { text: cleanSpacing(out), message: '已自动补齐生活细节锚点' };
+    }
+    if (fixId === 'add_tags') {
+      out = `${out.trim()}\n\n#日常分享 #好物记录 #生活细节`;
+      return { text: cleanSpacing(out), message: '已自动补充平台话题标签' };
     }
     if (fixId === 'strip_cliches') {
       const stripList = [...CLICHE_ZH, ...(targetId === 'sd' ? [] : CLICHE_EN)];

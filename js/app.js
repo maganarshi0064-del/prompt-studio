@@ -22,6 +22,8 @@
     sections: [],
     extra: null,
     matchedPack: null,
+    isMj: false,
+    mediaCopyMode: 'separate', // 'separate' | 'combined'
     lastAudit: null,
     saved: window.PromptStore.loadSaved(),
     history: window.PromptStore.loadHistory(),
@@ -49,21 +51,38 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  // WeChat / iOS Safari safe clipboard copy helper
   async function copyText(text, msg) {
+    const value = String(text || '');
+    if (!value) return showToast('当前没有可复制的内容');
     try {
-      await navigator.clipboard.writeText(text);
-      showToast(msg || '已复制');
-    } catch (_) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        showToast(msg || '已复制');
+        return;
+      }
+    } catch (_) {}
+
+    try {
       const ta = document.createElement('textarea');
-      ta.value = text;
+      ta.value = value;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
-      document.execCommand('copy');
+      ta.setSelectionRange(0, value.length);
+      const ok = document.execCommand('copy');
       document.body.removeChild(ta);
-      showToast(msg || '已复制');
+      showToast(ok ? (msg || '已复制') : '当前浏览器限制自动复制，请长按文本全选复制');
+    } catch (_) {
+      showToast('当前浏览器限制自动复制，请长按文本全选复制');
     }
   }
 
@@ -93,17 +112,83 @@
     document.getElementById('extrasSummary').textContent = count ? `已设 ${count} 项` : '未设置';
   }
 
-  function composeFinalPrompt() {
+  function getPositiveAndNegative() {
     const domain = window.PromptEngine.getMergedDomain(state.domain);
     const lang = domain.supportsLang ? state.lang : 'zh';
     const zhParts = state.sections.map(s => (s.zh || '').trim()).filter(Boolean);
     const enParts = state.sections.map(s => (s.en || '').trim()).filter(Boolean);
+    const isMedia = state.domain === 'image' || state.domain === 'video';
 
-    let output = '';
-    if (lang === 'zh') output = zhParts.join('\n\n');
-    else if (lang === 'en') output = enParts.join(state.domain === 'image' ? ' ' : '\n\n');
-    else {
-      output = `【中文 · ${LEVELS[state.level].short}】\n${zhParts.join('\n')}\n\n【English】\n${enParts.join(' ')}`;
+    let positive = '';
+    if (state.domain === 'marketing') {
+      if (lang === 'zh') positive = zhParts.join('\n\n');
+      else if (lang === 'en') positive = enParts.join('\n\n');
+      else positive = `${zhParts.join('\n\n')}\n\n— — —\n\n${enParts.join('\n\n')}`;
+    } else if (isMedia) {
+      // Clean directly paste-ready prompts (no extra headings or section labels)
+      if (lang === 'zh') positive = zhParts.join('');
+      else if (lang === 'en') positive = enParts.join(' ');
+      else positive = `${zhParts.join('')}\n\n${enParts.join(' ')}`;
+    } else {
+      positive = zhParts.join('\n\n');
+    }
+
+    let negRaw = '';
+    if (state.extra) {
+      if (lang === 'en' && state.extra.en) negRaw = state.extra.en;
+      else negRaw = state.extra.zh || '';
+    }
+    return { positive: positive.trim(), negRaw: negRaw.trim(), lang, isMedia };
+  }
+
+  function composeFinalPrompt() {
+    const domain = window.PromptEngine.getMergedDomain(state.domain);
+    const { positive, negRaw, lang, isMedia } = getPositiveAndNegative();
+
+    const showCombinedBar = isMedia && Boolean(state.extra);
+    document.getElementById('mediaCopyModeBar').classList.toggle('hidden', !showCombinedBar);
+    document.querySelectorAll('#mediaCopyModeSwitch button').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mediaCopy === state.mediaCopyMode);
+    });
+
+    const headingMap = {
+      image: '可直接生成的图像提示词',
+      video: '可直接生成的视频提示词',
+      marketing: '可直发成稿',
+      story: '故事创作提示词'
+    };
+    document.getElementById('outputHeading').textContent = headingMap[state.domain] || '成品稿';
+
+    let output = positive;
+    if (showCombinedBar && state.mediaCopyMode === 'combined') {
+      if (lang === 'both' && state.extra?.en) {
+        const lines = positive.split('\n\n');
+        const zhLine = lines[0] || '';
+        const enLine = lines.slice(1).join(' ');
+        const zhMerged = window.PromptEngine.mergePromptWithNegative({
+          positiveText: zhLine,
+          negativeText: state.extra.zh,
+          domainKey: state.domain,
+          isMj: false,
+          lang: 'zh'
+        });
+        const enMerged = window.PromptEngine.mergePromptWithNegative({
+          positiveText: enLine,
+          negativeText: state.extra.en,
+          domainKey: state.domain,
+          isMj: state.isMj,
+          lang: 'en'
+        });
+        output = `${zhMerged}\n\n${enMerged}`;
+      } else {
+        output = window.PromptEngine.mergePromptWithNegative({
+          positiveText: positive,
+          negativeText: negRaw,
+          domainKey: state.domain,
+          isMj: state.isMj,
+          lang
+        });
+      }
     }
 
     document.getElementById('finalPromptOutput').value = output;
@@ -130,6 +215,7 @@
         else if (lang === 'both') extraText = `${state.extra.zh}\nEN: ${state.extra.en}`;
       }
       document.getElementById('extraContent').textContent = extraText;
+      document.getElementById('copyExtraBtn').textContent = isMedia ? '仅复制负面' : '复制此项';
     } else {
       extraBox.classList.add('hidden');
     }
@@ -339,6 +425,7 @@
     state.sections = res.sections;
     state.extra = res.extra;
     state.matchedPack = res.matchedPack;
+    state.isMj = Boolean(res.isMj);
     renderDetailCards();
     composeFinalPrompt();
     updateExtrasSummary();
@@ -456,6 +543,8 @@
     document.querySelectorAll('#themeSwitch .theme-opt').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.theme === mode);
     });
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#0b1220' : '#f8fbff');
   }
   syncThemeSwitch();
   document.getElementById('themeSwitch').addEventListener('click', e => {
@@ -686,12 +775,79 @@
     showToast('已导出为文本文件');
   });
 
+  document.getElementById('mediaCopyModeSwitch').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-media-copy]');
+    if (!btn) return;
+    state.mediaCopyMode = btn.dataset.mediaCopy;
+    composeFinalPrompt();
+    showToast(state.mediaCopyMode === 'combined' ? '已切换为合并输出（正+负）' : '已切换为分开输出（仅正面）');
+  });
+
+  document.getElementById('quickCopyCombinedBtn').addEventListener('click', () => {
+    const { positive, negRaw, lang } = getPositiveAndNegative();
+    if (!state.extra) return copyText(positive, '已复制正面提示词');
+    let merged = '';
+    if (lang === 'both' && state.extra.en) {
+      const lines = positive.split('\n\n');
+      const zhMerged = window.PromptEngine.mergePromptWithNegative({
+        positiveText: lines[0] || '',
+        negativeText: state.extra.zh,
+        domainKey: state.domain,
+        isMj: false,
+        lang: 'zh'
+      });
+      const enMerged = window.PromptEngine.mergePromptWithNegative({
+        positiveText: lines.slice(1).join(' '),
+        negativeText: state.extra.en,
+        domainKey: state.domain,
+        isMj: state.isMj,
+        lang: 'en'
+      });
+      merged = `${zhMerged}\n\n${enMerged}`;
+    } else {
+      merged = window.PromptEngine.mergePromptWithNegative({
+        positiveText: positive,
+        negativeText: negRaw,
+        domainKey: state.domain,
+        isMj: state.isMj,
+        lang
+      });
+    }
+    recordHistorySnapshot();
+    copyText(merged, '已一次性复制正面+负面提示词');
+  });
+
+  // Mobile quick jump pill to output section
+  const jumpBtn = document.getElementById('jumpOutputBtn');
+  const outputSec = document.getElementById('outputSection');
+  if (jumpBtn && outputSec) {
+    jumpBtn.addEventListener('click', () => {
+      outputSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    const updateJumpVisibility = () => {
+      const rect = outputSec.getBoundingClientRect();
+      const nearOutput = rect.top < window.innerHeight * 0.65;
+      jumpBtn.classList.toggle('hidden-scroll', nearOutput);
+    };
+    window.addEventListener('scroll', updateJumpVisibility, { passive: true });
+    updateJumpVisibility();
+  }
+
   document.getElementById('copyPromptBtn').addEventListener('click', () => {
     recordHistorySnapshot();
-    copyText(document.getElementById('finalPromptOutput').value, '已复制成品稿');
+    const isMedia = state.domain === 'image' || state.domain === 'video';
+    const label = state.domain === 'marketing'
+      ? '已复制成稿文案'
+      : isMedia && state.mediaCopyMode === 'combined'
+        ? '已复制正+负提示词'
+        : isMedia
+          ? '已复制正面提示词'
+          : '已复制提示词';
+    copyText(document.getElementById('finalPromptOutput').value, label);
   });
   document.getElementById('copyExtraBtn').addEventListener('click', () => {
-    copyText(document.getElementById('extraContent').textContent, '已复制补充项');
+    const isMedia = state.domain === 'image' || state.domain === 'video';
+    copyText(document.getElementById('extraContent').textContent, isMedia ? '已复制负面排除词' : '已复制参考内容');
   });
 
   document.getElementById('savePromptBtn').addEventListener('click', () => {
