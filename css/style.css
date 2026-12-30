@@ -1,38 +1,53 @@
 :root {
-  --bg: #f7f5f0;
-  --surface: #fffefa;
-  --surface-soft: #efece4;
-  --border: #e2ddd2;
-  --text: #1c1a17;
-  --muted: #686056;
-  --accent: #2c594b;
-  --accent-hover: #21453a;
-  --accent-fg: #f7f5f0;
-  --accent-soft: #e6eee9;
-  --warn: #a16207;
-  --warn-soft: #fef9c3;
-  --danger: #b42318;
-  --danger-soft: #fee4e2;
-  --shadow: 0 2px 14px rgba(28, 26, 23, 0.045);
-  --radius: 14px;
+  --bg: #f8fbff;
+  --surface: #ffffff;
+  --surface-soft: #f1f5fc;
+  --border: #dfe7f5;
+  --border-strong: #c8d6f0;
+  --text: #0f172a;
+  --muted: #52627a;
+
+  /* Red-Blue-White Silk Thread Palette */
+  --blue: #1d4ed8;
+  --blue-hover: #1e40af;
+  --blue-soft: #ebf2ff;
+  --red: #e11d48;
+  --red-hover: #be123c;
+  --red-soft: #fff1f2;
+  --accent: var(--blue);
+  --accent-hover: var(--blue-hover);
+  --accent-fg: #ffffff;
+  --accent-soft: var(--blue-soft);
+
+  --warn: #d97706;
+  --danger: var(--red);
+  --shadow: 0 4px 20px rgba(29, 78, 216, 0.055), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --radius: 16px;
 }
 
 html.dark {
-  --bg: #151412;
-  --surface: #1d1b18;
-  --surface-soft: #272420;
-  --border: #322f2a;
-  --text: #ede9e0;
-  --muted: #9e968a;
-  --accent: #7fb09f;
-  --accent-hover: #97c2b3;
-  --accent-fg: #151412;
-  --accent-soft: rgba(127, 176, 159, 0.14);
-  --warn: #eab308;
-  --warn-soft: rgba(234, 179, 8, 0.14);
-  --danger: #f08073;
-  --danger-soft: rgba(240, 128, 115, 0.14);
-  --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  --bg: #0b1220;
+  --surface: #111b2e;
+  --surface-soft: #18253e;
+  --border: #243554;
+  --border-strong: #324870;
+  --text: #f1f5ff;
+  --muted: #94a8c7;
+
+  --blue: #60a5fa;
+  --blue-hover: #93c5fd;
+  --blue-soft: rgba(96, 165, 250, 0.14);
+  --red: #fb7185;
+  --red-hover: #fda4af;
+  --red-soft: rgba(251, 113, 133, 0.14);
+  --accent: var(--blue);
+  --accent-hover: var(--blue-hover);
+  --accent-fg: #0b1220;
+  --accent-soft: var(--blue-soft);
+
+  --warn: #fbbf24;
+  --danger: var(--red);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
 }
 
 * { box-sizing: border-box; }
@@ -41,11 +56,31 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
   color: var(--text);
-  line-height: 1.6;
+  line-height: 1.58;
   -webkit-font-smoothing: antialiased;
+  background-color: var(--bg);
+  /* Ultra-delicate bright porcelain background with whisper-light red & blue silk threads */
+  background-image:
+    radial-gradient(ellipse 68% 36% at 12% 0%, rgba(29, 78, 216, 0.065), transparent 65%),
+    radial-gradient(ellipse 52% 28% at 92% 4%, rgba(225, 29, 72, 0.05), transparent 60%),
+    linear-gradient(125deg, transparent 0%, transparent 49.4%, rgba(29, 78, 216, 0.032) 49.8%, rgba(29, 78, 216, 0.032) 50.2%, transparent 50.6%),
+    linear-gradient(58deg, transparent 0%, transparent 69.5%, rgba(225, 29, 72, 0.025) 69.85%, rgba(225, 29, 72, 0.025) 70.15%, transparent 70.5%);
+  background-attachment: fixed;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark body {
+  background-image:
+    radial-gradient(ellipse 68% 36% at 12% 0%, rgba(96, 165, 250, 0.09), transparent 65%),
+    radial-gradient(ellipse 52% 28% at 92% 4%, rgba(251, 113, 133, 0.07), transparent 60%);
+}
+
+/* Razor-thin woven red-blue silk thread across the very top edge */
+.silk-top-thread {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--blue) 0%, #3b82f6 52%, var(--red) 78%, #fb7185 100%);
 }
 
 .container {
@@ -64,27 +99,42 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
+  padding-bottom: 15px;
+  margin-bottom: 14px;
+  position: relative;
 }
+/* Delicate red-blue hairline silk divider beneath header */
+.masthead::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(29, 78, 216, 0.35) 0%, var(--border) 48%, rgba(225, 29, 72, 0.32) 85%, transparent 100%);
+}
+html.dark .masthead::after {
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.38) 0%, var(--border) 48%, rgba(251, 113, 133, 0.34) 85%, transparent 100%);
+}
+
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 .brand-mark {
-  width: 10px;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(29, 78, 216, 0.1));
 }
 .brand h1 {
   margin: 0;
   font-size: 19px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text);
 }
 .brand-sub {
   margin: 1px 0 0;
@@ -94,7 +144,7 @@ body {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
@@ -104,7 +154,7 @@ body {
   align-items: center;
   background: var(--surface-soft);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 2px;
 }
 .theme-opt, .segmented button {
@@ -112,17 +162,17 @@ body {
   background: transparent;
   color: var(--muted);
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
-  transition: all 0.15s ease;
+  transition: all 0.16s ease;
 }
 .theme-opt.active, .segmented button.active {
   background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  color: var(--blue);
+  box-shadow: 0 1px 4px rgba(29, 78, 216, 0.12);
 }
 
 /* Buttons */
@@ -131,7 +181,7 @@ body {
   background: var(--surface);
   color: var(--text);
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 999px;
   font-size: 12.5px;
   font-weight: 600;
   font-family: inherit;
@@ -139,51 +189,76 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.15s ease;
+  transition: all 0.16s ease;
 }
-.btn:hover { border-color: var(--accent); }
+.btn:hover { border-color: var(--blue); color: var(--blue); }
 .btn-quiet {
-  background: transparent;
+  background: var(--surface);
   border-color: var(--border);
 }
-.btn-quiet:hover { background: var(--surface-soft); border-color: var(--border); }
+.btn-quiet:hover {
+  background: var(--blue-soft);
+  border-color: rgba(29, 78, 216, 0.35);
+  color: var(--blue);
+}
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--accent-fg);
+  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.22);
+}
+.btn-primary:hover {
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
   color: var(--accent-fg);
 }
-.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-.btn-sm { padding: 4px 9px; font-size: 12px; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
 .submit-btn {
   width: 100%;
   justify-content: center;
-  padding: 10px 16px;
-  font-size: 13.5px;
+  padding: 11px 16px;
+  font-size: 14px;
+  border-radius: 12px;
+  background: linear-gradient(96deg, var(--blue) 0%, #2563eb 72%, #3b82f6 100%);
+  border: 0;
+  position: relative;
+  overflow: hidden;
+}
+/* Crisp red silk thread glint on primary CTA bottom edge */
+.submit-btn::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(251, 113, 133, 0.9), transparent);
 }
 .link-btn {
   border: 0;
   background: transparent;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 2px 5px;
   font-family: inherit;
+  transition: color 0.15s ease;
 }
-.link-btn:hover { color: var(--accent); }
+.link-btn:hover { color: var(--red); }
 .count-num {
-  color: var(--muted);
-  font-weight: 500;
+  color: var(--red);
+  font-weight: 700;
   font-size: 11.5px;
 }
 
-/* Tabs */
+/* Tabs with Red Silk Thread Indicator */
 .tabs {
   display: flex;
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 4px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   scrollbar-width: none;
 }
 .tabs::-webkit-scrollbar { display: none; }
@@ -198,12 +273,27 @@ body {
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.15s ease;
+  position: relative;
+  transition: all 0.16s ease;
 }
-.tab:hover { color: var(--text); background: var(--surface-soft); }
+.tab:hover { color: var(--blue); background: var(--blue-soft); }
 .tab.active {
-  background: var(--text);
-  color: var(--surface);
+  background: var(--surface);
+  color: var(--blue);
+  border-color: rgba(29, 78, 216, 0.25);
+  box-shadow: 0 2px 10px rgba(29, 78, 216, 0.1);
+}
+/* Red silk dot indicator inside active tab */
+.tab.active::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--red);
+  margin-right: 6px;
+  vertical-align: middle;
+  transform: translateY(-1px);
 }
 
 /* Layout */
@@ -222,24 +312,38 @@ body {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 18px;
+  padding: 16px 16px 18px;
   box-shadow: var(--shadow);
+  position: relative;
 }
 @media (min-width: 640px) {
   .panel { padding: 20px 22px; }
+}
+/* Subtle top silk hairline on each major panel */
+.controls-panel::before,
+.output-panel::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 22px;
+  right: 22px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue) 0%, rgba(29, 78, 216, 0.15) 60%, rgba(225, 29, 72, 0.65) 100%);
+  opacity: 0.72;
 }
 
 .controls-panel {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .mode-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 12px;
+  padding-bottom: 11px;
   border-bottom: 1px dashed var(--border);
 }
 .field-caption {
@@ -251,7 +355,7 @@ body {
 .block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 .block-head {
   display: flex;
@@ -282,41 +386,49 @@ textarea, select, input[type="text"] {
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 9px 11px;
+  border-radius: 11px;
+  padding: 9px 12px;
   font-family: inherit;
   font-size: 13.5px;
   line-height: 1.6;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 textarea:focus, select:focus, input[type="text"]:focus {
   outline: none;
-  border-color: var(--accent);
+  background: var(--surface);
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft);
 }
-select {
-  cursor: pointer;
-}
+select { cursor: pointer; }
 
-/* Examples */
+/* Compact Single-Line Swipeable Example Strip (keeps mobile first screen super crisp!) */
 .examples-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  overflow-x: auto;
+  padding: 1px 0 3px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.examples-row::-webkit-scrollbar { display: none; }
 .example-pill {
+  flex-shrink: 0;
   border: 1px solid var(--border);
-  background: transparent;
+  background: var(--surface);
   color: var(--muted);
-  padding: 3px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
   font-size: 11.5px;
   font-family: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .example-pill:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--blue);
+  color: var(--blue);
+  background: var(--blue-soft);
 }
 
 /* Level Toggle */
@@ -325,7 +437,7 @@ select {
   grid-template-columns: repeat(3, 1fr);
   background: var(--surface-soft);
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 11px;
   padding: 3px;
   gap: 2px;
 }
@@ -334,17 +446,17 @@ select {
   background: transparent;
   color: var(--muted);
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.16s ease;
 }
 .level-opt.active {
   background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  color: var(--blue);
+  box-shadow: 0 1px 4px rgba(29, 78, 216, 0.12);
 }
 
 /* 4-slot Options Grid */
@@ -364,14 +476,12 @@ select {
   margin-bottom: 4px;
 }
 
-/* Collapsible Drawer Block */
+/* Collapsible Drawer Block with Fine Silk Hairline */
 .fold-block {
-  border-top: 1px dashed var(--border);
-  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+  padding-top: 11px;
 }
-.fold-inline {
-  margin-top: 12px;
-}
+.fold-inline { margin-top: 10px; }
 .fold-trigger {
   width: 100%;
   border: 0;
@@ -386,14 +496,14 @@ select {
   align-items: center;
   justify-content: space-between;
 }
-.fold-trigger:hover .fold-arrow { color: var(--accent); }
+.fold-trigger:hover .fold-arrow { color: var(--blue); }
 .fold-arrow {
   font-size: 12px;
-  color: var(--muted);
-  font-weight: 500;
+  color: var(--blue);
+  font-weight: 600;
 }
 .fold-body {
-  margin-top: 12px;
+  margin-top: 11px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -405,6 +515,7 @@ select {
 }
 .booster-group-label {
   font-size: 11.5px;
+  font-weight: 600;
   color: var(--muted);
   margin-bottom: 5px;
 }
@@ -424,16 +535,14 @@ select {
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.chip:hover { border-color: var(--accent); }
+.chip:hover { border-color: var(--blue); color: var(--blue); }
 .chip.active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--red-soft);
+  border-color: rgba(225, 29, 72, 0.4);
+  color: var(--red);
   font-weight: 600;
 }
-.custom-req-field {
-  padding-top: 4px;
-}
+.custom-req-field { padding-top: 4px; }
 .note-line {
   margin: 0;
   font-size: 12px;
@@ -459,37 +568,38 @@ select {
 .output-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 .meta-tag {
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--muted);
-  background: var(--surface-soft);
+  color: var(--blue);
+  background: var(--blue-soft);
   padding: 2px 8px;
   border-radius: 999px;
 }
 .meta-tag-green {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--red);
+  background: var(--red-soft);
 }
 .editor-area {
   min-height: 250px;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 13px 14px;
   font-size: 13.8px;
   line-height: 1.72;
   resize: vertical;
 }
 
-/* Inline Audit Strip */
+/* Inline Audit & Auto-Fix Strip */
 .audit-strip {
   background: var(--surface-soft);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-left: 3px solid var(--blue);
+  border-radius: 11px;
   padding: 12px 14px;
 }
 .audit-head {
@@ -500,9 +610,9 @@ select {
   margin-bottom: 8px;
 }
 .audit-score {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 800;
-  color: var(--accent);
+  color: var(--blue);
   font-variant-numeric: tabular-nums;
 }
 .audit-list {
@@ -511,7 +621,7 @@ select {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 .audit-item {
   font-size: 12.5px;
@@ -530,11 +640,11 @@ select {
 }
 .audit-fix-btn {
   flex-shrink: 0;
-  border: 1px solid var(--accent);
+  border: 1px solid rgba(225, 29, 72, 0.45);
   background: var(--surface);
-  color: var(--accent);
+  color: var(--red);
   padding: 2px 9px;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
   font-family: inherit;
@@ -542,8 +652,9 @@ select {
   transition: all 0.15s ease;
 }
 .audit-fix-btn:hover {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--red);
+  border-color: var(--red);
+  color: #ffffff;
 }
 .direction-bar {
   display: flex;
@@ -552,23 +663,23 @@ select {
   gap: 6px;
   margin-top: 10px;
   padding-top: 9px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px dashed var(--border-strong);
 }
 .dir-pill {
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--text);
+  color: var(--blue);
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
   font-family: inherit;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .dir-pill:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--blue-soft);
+  border-color: var(--blue);
 }
 .dot {
   width: 7px;
@@ -577,13 +688,13 @@ select {
   margin-top: 6px;
   flex-shrink: 0;
 }
-.dot-ok { background: var(--accent); }
+.dot-ok { background: var(--blue); }
 .dot-warn { background: var(--warn); }
-.dot-bad { background: var(--danger); }
+.dot-bad { background: var(--red); }
 
-/* Extra strip (Negative prompt / Audio / Follow-up) */
+/* Extra strip */
 .extra-strip {
-  border-top: 1px dashed var(--border);
+  border-top: 1px dashed var(--border-strong);
   padding-top: 10px;
 }
 .extra-text {
@@ -597,7 +708,7 @@ select {
 
 /* Per-section editor */
 .details-list {
-  margin-top: 12px;
+  margin-top: 11px;
   display: grid;
   grid-template-columns: 1fr;
   gap: 10px;
@@ -656,7 +767,8 @@ select {
   pointer-events: none;
   transition: all 0.2s ease;
   z-index: 99;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .hidden { display: none !important; }
-.text-danger { color: var(--danger); }
+.text-danger { color: var(--red); }

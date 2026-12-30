@@ -168,7 +168,7 @@
       b.type = 'button';
       b.className = 'example-pill';
       b.dataset.example = ex;
-      b.textContent = ex.length > 18 ? ex.slice(0, 18) + '…' : ex;
+      b.textContent = ex.length > 12 ? ex.slice(0, 12) + '…' : ex;
       b.title = ex;
       frag.appendChild(b);
     });
