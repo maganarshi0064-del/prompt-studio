@@ -8,7 +8,7 @@
     level: 'standard',
     lang: 'both',
     idea: window.PROMPT_LEXICON.domains.image.examples[0],
-    customReq: '',
+    customReqByDomain: { image: '', video: '', marketing: '', story: '' },
     customPersona: '',
     selected: {},
     selectedDaily: { persona: 'gentle', topic: 'daily', channel: 'moments', rhythm: 'short' },
@@ -108,8 +108,27 @@
   }
 
   function updateExtrasSummary() {
-    const count = getActiveBoosterIds().length + (state.customReq.trim() ? 1 : 0);
+    const curReq = state.customReqByDomain[state.domain] || '';
+    const count = getActiveBoosterIds().length + (curReq.trim() ? 1 : 0);
     document.getElementById('extrasSummary').textContent = count ? `已设 ${count} 项` : '未设置';
+  }
+
+  function getContextLevelDesc() {
+    if (state.domain === 'marketing') {
+      return {
+        basic: '短平快成稿，适合随手发',
+        standard: '结构自然、直接可发布',
+        detailed: '补全场景对比与互动参考'
+      }[state.level] || LEVELS[state.level].desc;
+    }
+    if (state.domain === 'story') {
+      return {
+        basic: '故事核 + 视角基调快写',
+        standard: '5 段结构化小说指令',
+        detailed: '7 段含分场提纲与意象呼应'
+      }[state.level] || LEVELS[state.level].desc;
+    }
+    return LEVELS[state.level].desc;
   }
 
   function getPositiveAndNegative() {
@@ -194,7 +213,7 @@
     document.getElementById('finalPromptOutput').value = output;
     document.getElementById('charCount').textContent = `${output.length} 字`;
     document.getElementById('activeLevelBadge').textContent = LEVELS[state.level].label;
-    document.getElementById('levelHint').textContent = LEVELS[state.level].desc;
+    document.getElementById('levelHint').textContent = getContextLevelDesc();
     document.getElementById('detailCountHint').textContent = `${state.sections.length} 项`;
 
     const matchBadge = document.getElementById('matchedPackBadge');
@@ -230,6 +249,15 @@
     document.querySelectorAll('#copyModeSwitch button').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.copyMode === state.copyMode);
     });
+
+    // Context-aware CTA and custom requirement input sync
+    document.getElementById('expandBtn').textContent = state.domain === 'marketing' ? '生成文案成稿' : '生成提示词';
+    const isMedia = state.domain === 'image' || state.domain === 'video';
+    document.getElementById('customReqLabel').textContent = isMedia
+      ? '自定义要求（写“不要/避免……”会自动提取到负面词）'
+      : '自定义补充要求（仅作用于当前分类）';
+    document.getElementById('customReqInput').value = state.customReqByDomain[state.domain] || '';
+
     syncCustomPersonaVisibility();
   }
 
@@ -409,7 +437,7 @@
 
   function runExpansion(saveToHistory = false) {
     state.idea = document.getElementById('ideaInput').value;
-    state.customReq = document.getElementById('customReqInput').value;
+    state.customReqByDomain[state.domain] = document.getElementById('customReqInput').value;
     state.customPersona = document.getElementById('customPersonaInput').value;
 
     const res = window.PromptEngine.expand({
@@ -418,7 +446,7 @@
       level: state.level,
       selectedOptions: isDailyMode() ? state.selectedDaily : state.selected[state.domain],
       activeBoosterIds: getActiveBoosterIds(),
-      customRequirement: state.customReq,
+      customRequirement: state.customReqByDomain[state.domain],
       copyMode: state.copyMode,
       customPersona: state.customPersona
     });
@@ -870,11 +898,20 @@
     showToast('已加入收藏');
   });
 
-  // Library drawer
+  // Library overlay modal
   document.getElementById('toggleSavedBtn').addEventListener('click', () => openLibrary('saved'));
   document.getElementById('toggleHistoryBtn').addEventListener('click', () => openLibrary('history'));
+  const libraryDrawer = document.getElementById('libraryDrawer');
   document.getElementById('closeLibraryBtn').addEventListener('click', () => {
-    document.getElementById('libraryDrawer').classList.add('hidden');
+    libraryDrawer.classList.add('hidden');
+  });
+  libraryDrawer.addEventListener('click', e => {
+    if (e.target === libraryDrawer) libraryDrawer.classList.add('hidden');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !libraryDrawer.classList.contains('hidden')) {
+      libraryDrawer.classList.add('hidden');
+    }
   });
   document.getElementById('libraryTabs').addEventListener('click', e => {
     const btn = e.target.closest('button[data-lib]');
@@ -914,9 +951,14 @@
       renderOptions();
       renderBoosters();
       runExpansion(false);
-      document.getElementById('libraryDrawer').classList.add('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('已载入编辑');
+      // Preserve any manual fine-tuned edits from the saved snapshot!
+      if (item.prompt) {
+        document.getElementById('finalPromptOutput').value = item.prompt;
+        document.getElementById('charCount').textContent = `${item.prompt.length} 字`;
+      }
+      libraryDrawer.classList.add('hidden');
+      document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('已载入保存的成品稿');
     }
   });
 

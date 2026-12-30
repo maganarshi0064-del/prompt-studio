@@ -114,10 +114,30 @@ window.PromptEngine = (function () {
     return String(idea || '').trim().replace(/[。！!？?]+$/g, '');
   }
 
+  function smartShortTitle(topic, maxLen = 18) {
+    const clean = trimTopicIdea(topic);
+    if (clean.length <= maxLen) return clean;
+    // Prefer cutting cleanly at punctuation before maxLen
+    const seg = clean.split(/[，,；;：:｜|]/)[0].trim();
+    if (seg.length >= 4 && seg.length <= maxLen) return seg;
+    return clean.slice(0, maxLen).replace(/[，,、的了和与在就]$/, '').trim();
+  }
+
+  function normalizeEnSentence(str) {
+    return String(str || '')
+      .replace(/\s+/g, ' ')
+      .replace(/\.{2,}/g, '.')
+      .replace(/,\s*\./g, '.')
+      .replace(/\s+,/g, ',')
+      .replace(/\s+\./g, '.')
+      .replace(/(^|[.!?]\s+)([a-z])/g, (_, pre, ch) => pre + ch.toUpperCase())
+      .trim();
+  }
+
   function buildPromoCopy({ idea, matched, level, platform, audience, goal, tone, activeBoosterIds, customReq }) {
     const topic = trimTopicIdea(idea);
     const has = (id) => (activeBoosterIds || []).includes(id);
-    const shortTopic = topic.length > 18 ? topic.slice(0, 18) : topic;
+    const shortTopic = smartShortTitle(topic, 18);
 
     const hookMap = {
       authentic: `最近用下来觉得挺值得留着的一件东西：${topic}。`,
@@ -127,11 +147,11 @@ window.PromptEngine = (function () {
     };
     const openingZh = hookMap[tone.id] || hookMap.authentic;
     const openingEn = {
-      authentic: `Been reaching for this lately and honestly glad I tried it: ${topic}.`,
-      restrained: `A quiet, honest note on ${topic}.`,
-      contrast: `Switched to this recently and the everyday difference is clear: ${topic}.`,
-      data: `Quick real-world notes after using this: ${topic}.`
-    }[tone.id] || `A quick note on ${topic}.`;
+      authentic: `Been reaching for this lately and honestly glad I tried it: ${shortTopic}.`,
+      restrained: `A quiet, honest note on ${shortTopic}.`,
+      contrast: `Switched to this recently and the everyday difference is clear: ${shortTopic}.`,
+      data: `Quick real-world notes after using this: ${shortTopic}.`
+    }[tone.id] || `A quick note on ${shortTopic}.`;
 
     const bodyZh = matched?.subjectZh || `整体用下来最明显的感受是踏实顺手，细节做得很克制，刚好对上${audience.zh}平时最在意的那几点。`;
     const bodyEn = matched?.subjectEn || `Clean details, easy to use day to day, and thoughtfully balanced without unnecessary noise.`;
@@ -223,7 +243,6 @@ window.PromptEngine = (function () {
 
       enLines.push(level === 'basic' ? openingEn : `${openingEn}\n${bodyEn}`);
     } else {
-      // douyin / video voiceover script
       zhLines.push(`开场（前3秒）：${openingZh}`);
       zhLines.push(`中段演示：${level === 'basic' ? bodyZh : `${painZh}\n${bodyZh}`}`);
       if (customPos) zhLines.push(`补充点：${customPos}`);
@@ -252,6 +271,7 @@ window.PromptEngine = (function () {
     const has = (id) => (activeBoosterIds || []).includes(id);
     const customPos = splitCustomNegative(customReq).positive;
     const isShort = level === 'basic' || rhythm.id === 'short';
+    const customPersonaClean = String(customPersona || '').trim();
 
     // Authentic distinct voice templates per persona (no AI clichés, concrete rhythm)
     const voiceOpeners = {
@@ -261,7 +281,7 @@ window.PromptEngine = (function () {
       minimal: `${cleanIdea}。`,
       curious: `突然注意到一件小事：${cleanIdea}。`,
       traveler: `路上记一笔，${cleanIdea}。`,
-      custom: `${cleanIdea}。`
+      custom: customPersonaClean ? `（${smartShortTitle(customPersonaClean, 16)}视角）${cleanIdea}。` : `${cleanIdea}。`
     };
     const voiceFollows = {
       gentle: '当时风刚好不算大，也没急着赶路，就那样多待了两分钟。',
@@ -270,7 +290,9 @@ window.PromptEngine = (function () {
       minimal: '光线很干净，颜色压得很低，画面里没有多余的东西。',
       curious: '仔细想想平时路过十次都没留意，换个时间点看确实不太一样。',
       traveler: '没专门找攻略，反而是这种拐角遇上的小插曲更好记。',
-      custom: customPersona ? `按「${customPersona}」的视角留个短记录，不刻意解释，点到为止。` : '把当时的画面原样留着，不用写太满。'
+      custom: customPersonaClean
+        ? `按「${customPersonaClean}」的口吻留一句：今天不算多特别，但刚好值得记下这一瞬。`
+        : '把当时的画面原样留着，不用写太满。'
     };
     const voiceEnds = {
       gentle: '今天大概也就这样，挺好。',
@@ -293,7 +315,10 @@ window.PromptEngine = (function () {
 
     const pId = voiceOpeners[persona.id] ? persona.id : 'gentle';
     const zhParts = [voiceOpeners[pId]];
-    if (!isShort) zhParts.push(voiceFollows[pId]);
+    // Always show customPersona voice even when rhythm is 'short'!
+    if (!isShort || (pId === 'custom' && customPersonaClean)) {
+      zhParts.push(voiceFollows[pId]);
+    }
     if (level === 'detailed' || has('object_anchor')) {
       zhParts.push(topic.id === 'greet' ? '窗外天色刚亮/刚暗下来，手边一杯温水正好入口。' : '当时顺手看了眼时间，顺便把它记在了备忘录里。');
     }
@@ -317,7 +342,7 @@ window.PromptEngine = (function () {
     } else if (channel.id === 'ins') {
       zhPost = `${zhParts.join('\n\n')}\n\n.\n${tagsZh}`;
     } else if (channel.id === 'xhs') {
-      const titleLine = cleanIdea.length > 14 ? cleanIdea.slice(0, 14) : cleanIdea;
+      const titleLine = smartShortTitle(cleanIdea, 16);
       zhPost = `${titleLine}\n\n${zhParts.join('\n\n')}\n\n${tagsZh}`;
     } else {
       zhPost = zhParts.join(has('short_lines') ? '\n\n' : '\n');
@@ -329,7 +354,7 @@ window.PromptEngine = (function () {
 
     const extras = [];
     if (has('three_versions')) {
-      extras.push(`更短配图句：「${cleanIdea.slice(0, 16)}，刚好记一下。」`);
+      extras.push(`更短配图句：「${smartShortTitle(cleanIdea, 16)}，刚好记一下。」`);
     }
     if (has('photo_tip')) {
       extras.push('随手拍建议：平视或微俯拍，把背景里杂乱边角裁掉，留自然光线就好。');
@@ -464,25 +489,34 @@ window.PromptEngine = (function () {
       const subjectEn = matched?.subjectEn || `${idea}, unposed natural posture, crisp silhouette, honest tactile surface texture.`;
       const envZh = `${matched?.envZh || '真实环境物件交代明确，前景留轻微遮挡纵深，背景简洁不抢主体。'}${boosterZh ? `${boosterZh}。` : ''}`;
       const envEn = `${matched?.envEn || 'Grounded real-world setting with subtle foreground depth and clean background.'}${boosterEn ? ` ${boosterEn}.` : ''}`;
-      const compZh = `${comp.zh}，${matched?.beatsZh || '视线沿自然线条落向主体，留出舒服呼吸空间，'}画幅比例 ${ratio.id}。`;
-      const compEn = `${comp.en}, ${matched?.beatsEn || 'natural leading lines guiding eye cleanly to the focal subject'}.`;
+      const beatsZh = (matched?.beatsZh && !['low_angle', 'high_angle', 'flat_lay', 'ots'].includes(comp.id))
+        ? matched.beatsZh
+        : '视线沿自然线条落向主体，留出舒服呼吸空间，';
+      const beatsEn = (matched?.beatsEn && !['low_angle', 'high_angle', 'flat_lay', 'ots'].includes(comp.id))
+        ? matched.beatsEn
+        : 'natural leading lines guiding the eye cleanly to the focal subject';
+      const compZh = `${comp.zh}，${beatsZh}画幅比例 ${ratio.id}。`;
+      const compEn = normalizeEnSentence(`${comp.en}, ${beatsEn}.`);
       const styleZh = `${style.zh}，色彩克制自然，高光不过曝、暗部留层次。`;
       const styleEn = isMj
-        ? `${style.en} ${mjFlag}`.replace(/\s+/g, ' ').trim()
-        : `${style.en}${isSd ? ', detailed natural lighting, sharp focus' : ', honest natural color balance'}.`;
+        ? `${normalizeEnSentence(style.en)} ${mjFlag}`.replace(/\s+/g, ' ').trim()
+        : normalizeEnSentence(`${style.en}${isSd ? ', detailed natural lighting, sharp focus' : ', honest natural color balance'}.`);
+
+      const envZhFull = `${matched?.envZh || '真实环境物件交代明确，前景留轻微遮挡纵深，背景简洁不抢主体。'}${boosterZh ? `${boosterZh}。` : ''}`;
+      const envEnFull = normalizeEnSentence(`${matched?.envEn || 'Grounded real-world setting with subtle foreground depth and clean background.'}${boosterEn ? ` ${boosterEn}.` : ''}`);
 
       const sections = level === 'standard'
         ? [
-            { key: 'subject', title: '主体与状态', zh: subjectZh, en: subjectEn },
-            { key: 'env', title: '环境与光线', zh: envZh, en: envEn },
+            { key: 'subject', title: '主体与状态', zh: subjectZh, en: normalizeEnSentence(subjectEn) },
+            { key: 'env', title: '环境与光线', zh: envZhFull, en: envEnFull },
             { key: 'comp', title: '景别与构图', zh: compZh, en: compEn },
             { key: 'style', title: '风格与参数', zh: styleZh, en: styleEn }
           ]
         : [
-            { key: 'subject', title: '主体与状态', zh: subjectZh, en: subjectEn },
-            { key: 'env', title: '环境与光线', zh: envZh, en: envEn },
+            { key: 'subject', title: '主体与状态', zh: subjectZh, en: normalizeEnSentence(subjectEn) },
+            { key: 'env', title: '环境与光线', zh: envZhFull, en: envEnFull },
             { key: 'comp', title: '景别与构图', zh: compZh, en: compEn },
-            { key: 'micro', title: '材质细节与瑕疵', zh: matched?.microZh || '保留木纹、布料折痕、皮肤微理和柔和接触阴影，拒绝塑料光滑感。', en: matched?.microEn || 'Authentic grain, faint creases, realistic contact shadows, zero sterile plastic sheen.' },
+            { key: 'micro', title: '材质细节与瑕疵', zh: matched?.microZh || '保留木纹、布料折痕、皮肤微理和柔和接触阴影，拒绝塑料光滑感。', en: normalizeEnSentence(matched?.microEn || 'Authentic grain, faint creases, realistic contact shadows, zero sterile plastic sheen.') },
             { key: 'style', title: '风格与参数', zh: styleZh, en: styleEn },
             { key: 'color', title: '色调与层次', zh: '主色低饱和克制，以少量局部暖光拉出明暗秩序与自然空气透视。', en: 'Restrained desaturated palette, gentle tonal roll-off, subtle warm accent against cool ambient depth.' }
           ];
